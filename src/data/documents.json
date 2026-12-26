@@ -1,0 +1,148 @@
+{
+  "aadhaar_card": {
+    "id": "aadhaar_card",
+    "name": "Aadhaar Card (Identity & Address Proof)",
+    "factKey": "has_aadhaar",
+    "prerequisites": [],
+    "estimatedDays": 0,
+    "mode": "online_only",
+    "modeLabel": "Already held by most citizens / e-Aadhaar downloadable online",
+    "portalUrl": "https://myaadhaar.uidai.gov.in",
+    "isStepZero": false
+  },
+  "aadhaar_bank_seeding": {
+    "id": "aadhaar_bank_seeding",
+    "name": "Aadhaar–Bank Account DBT Seeding (NPCI Mapper)",
+    "factKey": "has_aadhaar_bank_seeded",
+    "prerequisites": ["aadhaar_card"],
+    "estimatedDays": 5,
+    "mode": "online_only",
+    "modeLabel": "100% Online (via Bank NetBanking/UIDAI) or Bank Branch",
+    "portalUrl": "https://myaadhaar.uidai.gov.in",
+    "isStepZero": true
+  },
+  "disability_assessment": {
+    "id": "disability_assessment",
+    "name": "District Medical Board Disability Assessment",
+    "factKey": "disability_percentage",
+    "prerequisites": ["aadhaar_card"],
+    "estimatedDays": 14,
+    "mode": "in_person_required",
+    "modeLabel": "1 Hospital Medical Board Visit (Civil / District Hospital)",
+    "portalUrl": "https://www.swavlambancard.gov.in",
+    "isStepZero": false
+  },
+  "disability_certificate": {
+    "id": "disability_certificate",
+    "name": "Official Disability Certificate (40%+ / 80%+)",
+    "factKey": "has_disability_certificate",
+    "prerequisites": ["aadhaar_card", "disability_assessment"],
+    "estimatedDays": 15,
+    "mode": "hybrid",
+    "modeLabel": "Online application + Hospital Medical Board assessment",
+    "portalUrl": "https://www.swavlambancard.gov.in",
+    "isStepZero": false
+  },
+  "udid_card": {
+    "id": "udid_card",
+    "name": "UDID Card (Unique Disability ID)",
+    "factKey": "has_udid_card",
+    "prerequisites": ["aadhaar_card", "disability_assessment"],
+    "estimatedDays": 21,
+    "mode": "hybrid",
+    "modeLabel": "Online form + 1 Hospital Medical Board Visit",
+    "portalUrl": "https://www.swavlambancard.gov.in",
+    "isStepZero": true
+  },
+  "ration_card": {
+    "id": "ration_card",
+    "name": "Ration Card / BPL Household Card",
+    "factKey": "has_ration_card",
+    "prerequisites": ["aadhaar_card"],
+    "estimatedDays": 15,
+    "mode": "hybrid",
+    "modeLabel": "Online application via PDS / CSC + local verification",
+    "portalUrl": "https://mahafood.gov.in",
+    "isStepZero": false
+  },
+  "income_certificate": {
+    "id": "income_certificate",
+    "name": "Annual Income Certificate (Tehsildar / Aaple Sarkar)",
+    "factKey": "has_income_certificate",
+    "prerequisites": ["aadhaar_card", "ration_card"],
+    "estimatedDays": 15,
+    "mode": "online_only",
+    "modeLabel": "100% Online via Aaple Sarkar / CSC",
+    "portalUrl": "https://aaplesarkar.mahaonline.gov.in",
+    "isStepZero": false
+  },
+  "domicile_certificate": {
+    "id": "domicile_certificate",
+    "name": "Maharashtra Domicile / Residence Certificate",
+    "factKey": "has_domicile_certificate",
+    "prerequisites": ["aadhaar_card"],
+    "estimatedDays": 15,
+    "mode": "online_only",
+    "modeLabel": "100% Online via Aaple Sarkar / CSC",
+    "portalUrl": "https://aaplesarkar.mahaonline.gov.in",
+    "isStepZero": false
+  },
+  "caste_certificate": {
+    "id": "caste_certificate",
+    "name": "Caste / Category Certificate (SC/ST/OBC/NT-VJNT)",
+    "factKey": "has_caste_certificate",
+    "prerequisites": ["aadhaar_card", "domicile_certificate"],
+    "estimatedDays": 21,
+    "mode": "hybrid",
+    "modeLabel": "Online via Aaple Sarkar + supporting record verification",
+    "portalUrl": "https://aaplesarkar.mahaonline.gov.in",
+    "isStepZero": false
+  },
+  "bonafide_certificate": {
+    "id": "bonafide_certificate",
+    "name": "Institution Bonafide / Enrollment Certificate",
+    "factKey": "occupation",
+    "prerequisites": ["aadhaar_card"],
+    "estimatedDays": 3,
+    "mode": "in_person_required",
+    "modeLabel": "Collected from School / College / University Office",
+    "portalUrl": "https://scholarships.gov.in",
+    "isStepZero": false,
+    "note": "factKey mapped to occupation as a proxy until dedicated boolean fact is added in a later shift."
+  },
+  "land_record_7_12": {
+    "id": "land_record_7_12",
+    "name": "7/12 Extract (Satbara Land Ownership Record)",
+    "factKey": "owns_agricultural_land",
+    "prerequisites": ["aadhaar_card"],
+    "estimatedDays": 3,
+    "mode": "online_only",
+    "modeLabel": "100% Online via Mahabhulekh portal",
+    "portalUrl": "https://bhulekh.mahabhumi.gov.in",
+    "isStepZero": false
+  },
+  "bank_passbook": {
+    "id": "bank_passbook",
+    "name": "Active Bank Account Passbook (First Page)",
+    "factKey": "has_aadhaar_bank_seeded",
+    "prerequisites": ["aadhaar_card"],
+    "estimatedDays": 2,
+    "mode": "online_only",
+    "modeLabel": "NetBanking e-statement or copy of bank passbook",
+    "portalUrl": "https://www.npci.org.in",
+    "isStepZero": false,
+    "note": "Linked to has_aadhaar_bank_seeded until a separate bank account fact is introduced."
+  },
+  "business_proposal": {
+    "id": "business_proposal",
+    "name": "Self-Employment / Micro-Business Project Proposal",
+    "factKey": "occupation",
+    "prerequisites": ["aadhaar_card", "bank_passbook"],
+    "estimatedDays": 7,
+    "mode": "online_only",
+    "modeLabel": "Prepared digitally (cost estimate + activity plan)",
+    "portalUrl": "https://www.nhfdc.nic.in",
+    "isStepZero": false,
+    "note": "factKey mapped to occupation as a proxy until dedicated proposal readiness fact is added."
+  }
+}
