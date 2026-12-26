@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowRight, Eye, EyeOff, Lock, Moon, Sun } from "lucide-react";
+import { sanitizeNextPath } from "@/lib/auth/redirect";
 import {
   applyColorSchemeMeta,
   readStoredTheme,
@@ -56,6 +58,7 @@ function GoogleMark() {
 }
 
 export function AuthSplitView({ mode }: AuthSplitViewProps) {
+  const router = useRouter();
   const [view, setView] = useState<AuthView>(mode);
   const [step, setStep] = useState<SignInStep>("email");
   const [name, setName] = useState("");
@@ -63,6 +66,7 @@ export function AuthSplitView({ mode }: AuthSplitViewProps) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
 
@@ -170,8 +174,10 @@ export function AuthSplitView({ mode }: AuthSplitViewProps) {
     return next;
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
     const nextErrors = validate();
     setErrors(nextErrors);
 
@@ -188,7 +194,7 @@ export function AuthSplitView({ mode }: AuthSplitViewProps) {
       return;
     }
 
-    const cleanEmail = email.trim();
+    const cleanEmail = email.trim().toLowerCase();
 
     if (view === "signin" && step === "email") {
       setStep("password");
@@ -198,12 +204,49 @@ export function AuthSplitView({ mode }: AuthSplitViewProps) {
       return;
     }
 
+    if (view === "signin" && step === "password") {
+      setIsSubmitting(true);
+      setSubmittedNotice(null);
+      try {
+        const res = await fetch("/api/auth/signin", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: cleanEmail, password }),
+        });
+        const json = (await res.json().catch(() => null)) as
+          | { ok: true; data: { user: { id: string; email: string; name: string } } }
+          | { ok: false; error?: { message?: string } }
+          | null;
+
+        if (!res.ok || !json || !json.ok) {
+          const msg =
+            (json && !json.ok ? json.error?.message : undefined) ??
+            "Invalid email or password.";
+          setErrors({ password: msg });
+          setAnnouncement(msg);
+          passwordRef.current?.focus();
+          return;
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        const nextPath = sanitizeNextPath(params.get("next"), "/dashboard");
+        setAnnouncement("Signed in. Redirecting to dashboard.");
+        router.push(nextPath);
+        router.refresh();
+      } catch {
+        const msg = "Network error. Please try again.";
+        setErrors({ password: msg });
+        setAnnouncement(msg);
+      } finally {
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
     const notice =
       view === "signup"
-        ? `Preview account ready for ${cleanEmail} — backend authentication will connect here.`
-        : view === "forgot"
-          ? `Preview reset link prepared for ${cleanEmail} — email delivery will connect here.`
-          : `Preview sign-in ready for ${cleanEmail} — backend authentication will connect here.`;
+        ? `Preview account ready for ${cleanEmail} — use the sign-up flow to create a real account.`
+        : `Preview reset link prepared for ${cleanEmail} — email delivery will connect here.`;
 
     setSubmittedNotice(notice);
     setAnnouncement(notice);
@@ -451,9 +494,10 @@ export function AuthSplitView({ mode }: AuthSplitViewProps) {
 
               <button
                 type="submit"
-                className="schemio-btn schemio-btn-primary mt-5 h-[46px] w-full cursor-pointer rounded-full bg-[var(--color-accent-solid)] text-[0.9375rem] font-medium text-[var(--color-text-on-accent)]"
+                disabled={isSubmitting}
+                className="schemio-btn schemio-btn-primary mt-5 h-[46px] w-full cursor-pointer rounded-full bg-[var(--color-accent-solid)] text-[0.9375rem] font-medium text-[var(--color-text-on-accent)] disabled:cursor-not-allowed disabled:opacity-70"
               >
-                Sign in
+                {isSubmitting ? "Signing in…" : "Sign in"}
               </button>
             </>
           )}

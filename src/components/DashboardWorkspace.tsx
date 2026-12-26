@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
   Bell,
@@ -11,6 +12,7 @@ import {
   CircleHelp,
   ExternalLink,
   LayoutGrid,
+  LogOut,
   MapPin,
   Menu,
   Moon,
@@ -26,8 +28,6 @@ import {
   DEFAULT_PROFILE,
   SCHEMES,
   evaluateScheme,
-  loadProfile,
-  saveProfile,
   type AreaOption,
   type CategoryOption,
   type DashboardProfile,
@@ -169,7 +169,14 @@ const MODE_RANK: Record<SchemeItem["mode"], number> = {
 };
 
 export function DashboardWorkspace() {
+  const router = useRouter();
   const [profile, setProfile] = useState<DashboardProfile>(DEFAULT_PROFILE);
+  const [isProfileLoading, setIsProfileLoading] = useState(true);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const profileVersionRef = useRef<number | undefined>(undefined);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveAbortRef = useRef<AbortController | null>(null);
+  const pendingPatchRef = useRef<Record<string, unknown>>({});
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [navSection, setNavSection] = useState<NavSection>("all");
   const [chipFilter, setChipFilter] = useState<ChipFilter>("all");
@@ -191,8 +198,94 @@ export function DashboardWorkspace() {
   const isDarkRendered =
     themePref === "dark" || (themePref === "system" && systemDark);
 
+  const normalizeServerProfile = useCallback(
+    (
+      raw: Record<string, unknown> | undefined,
+      userName?: string,
+      preferences?: { language?: string; role?: string }
+    ): DashboardProfile => {
+      const merged: DashboardProfile = {
+        name:
+          typeof raw?.name === "string" && raw.name.trim()
+            ? raw.name.trim()
+            : userName?.trim() || DEFAULT_PROFILE.name,
+        language:
+          (raw?.language as DashboardProfile["language"]) ??
+          (preferences?.language as DashboardProfile["language"]) ??
+          "en",
+        role:
+          (raw?.role as DashboardProfile["role"]) ??
+          (preferences?.role as DashboardProfile["role"]) ??
+          "self",
+        age: typeof raw?.age === "number" ? raw.age : undefined,
+        gender: raw?.gender as GenderOption | undefined,
+        state: typeof raw?.state === "string" ? raw.state : undefined,
+        area: raw?.area as AreaOption | undefined,
+        occupation: raw?.occupation as OccupationOption | undefined,
+        category: raw?.category as CategoryOption | undefined,
+        income: raw?.income as IncomeBand | undefined,
+        hasDisability:
+          typeof raw?.hasDisability === "boolean"
+            ? raw.hasDisability
+            : undefined,
+        disabilityTier: raw?.disabilityTier as DisabilityTier | undefined,
+      };
+      return merged;
+    },
+    []
+  );
+
   useEffect(() => {
-    setProfile(loadProfile());
+    const controller = new AbortController();
+
+    async function fetchProfile() {
+      try {
+        const res = await fetch("/api/profile", {
+          method: "GET",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (res.status === 401) {
+          router.replace("/signin?next=/dashboard");
+          return;
+        }
+        const json = (await res.json().catch(() => null)) as
+          | {
+              ok: true;
+              data: {
+                user?: { name?: string };
+                profile?: Record<string, unknown>;
+                preferences?: { language?: string; role?: string };
+                version?: number;
+              };
+            }
+          | null;
+
+        if (json?.ok) {
+          if (typeof json.data.version === "number") {
+            profileVersionRef.current = json.data.version;
+          }
+          setProfile(
+            normalizeServerProfile(
+              json.data.profile,
+              json.data.user?.name,
+              json.data.preferences
+            )
+          );
+        }
+      } catch (err) {
+        if ((err as { name?: string })?.name !== "AbortError") {
+          setAnnouncement("Could not load your saved profile.");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsProfileLoading(false);
+        }
+      }
+    }
+
+    fetchProfile();
+
     try {
       const raw = window.localStorage.getItem(BOOKMARKS_KEY);
       if (raw) {
@@ -222,10 +315,13 @@ export function DashboardWorkspace() {
     mq.addEventListener("change", onMediaChange);
     window.addEventListener("storage", onStorage);
     return () => {
+      controller.abort();
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      saveAbortRef.current?.abort();
       mq.removeEventListener("change", onMediaChange);
       window.removeEventListener("storage", onStorage);
     };
-  }, []);
+  }, [normalizeServerProfile, router]);
 
   const handleToggleTheme = () => {
     toggleThemeWithTransition(
@@ -261,15 +357,107 @@ export function DashboardWorkspace() {
     });
   };
 
+  const flushProfilePatch = useCallback(async () => {
+    const patch = { ...pendingPatchRef.current };
+    pendingPatchRef.current = {};
+    if (Object.keys(patch).length === 0) return;
+
+    saveAbortRef.current?.abort();
+    const controller = new AbortController();
+    saveAbortRef.current = controller;
+
+    try {
+      const res = await fetch("/api/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          ...patch,
+          ...(profileVersionRef.current !== undefined
+            ? { expectedVersion: profileVersionRef.current }
+            : {}),
+        }),
+      });
+
+      if (res.status === 401) {
+        router.replace("/signin?next=/dashboard");
+        return;
+      }
+
+      const json = (await res.json().catch(() => null)) as
+        | {
+            ok: true;
+            data: {
+              profile?: Record<string, unknown>;
+              preferences?: { language?: string; role?: string };
+              version?: number;
+            };
+          }
+        | {
+            ok: false;
+            error?: {
+              code?: string;
+              details?: {
+                profile?: Record<string, unknown>;
+                preferences?: { language?: string; role?: string };
+                version?: number;
+              };
+            };
+          }
+        | null;
+
+      if (res.status === 409 && json && !json.ok && json.error?.details) {
+        const latest = json.error.details;
+        if (typeof latest.version === "number") {
+          profileVersionRef.current = latest.version;
+        }
+        setProfile(
+          normalizeServerProfile(latest.profile, undefined, latest.preferences)
+        );
+        setAnnouncement(
+          "Profile updated in another tab. Reloaded the latest version."
+        );
+        return;
+      }
+
+      if (json?.ok && typeof json.data.version === "number") {
+        profileVersionRef.current = json.data.version;
+      }
+    } catch (err) {
+      if ((err as { name?: string })?.name !== "AbortError") {
+        setAnnouncement("Could not save profile change.");
+      }
+    }
+  }, [normalizeServerProfile, router]);
+
+  const queueProfilePatch = useCallback(
+    (patch: Record<string, unknown>) => {
+      pendingPatchRef.current = { ...pendingPatchRef.current, ...patch };
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = setTimeout(() => {
+        void flushProfilePatch();
+      }, 400);
+    },
+    [flushProfilePatch]
+  );
+
   const updateProfileField = <K extends keyof DashboardProfile>(
     key: K,
     val: DashboardProfile[K]
   ) => {
-    setProfile((prev) => {
-      const next = { ...prev, [key]: val };
-      saveProfile(next);
-      return next;
-    });
+    setProfile((prev) => ({ ...prev, [key]: val }));
+    queueProfilePatch({ [key]: val === undefined ? null : val });
+  };
+
+  const handleSignOut = async () => {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    try {
+      await fetch("/api/auth/signout", { method: "POST" });
+    } finally {
+      router.replace("/signin");
+      router.refresh();
+    }
   };
 
   const evaluated = useMemo(
@@ -474,7 +662,12 @@ export function DashboardWorkspace() {
             </button>
           </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {profileSummaryChips.length > 0 ? (
+            {isProfileLoading ? (
+              <div className="flex gap-1.5" aria-hidden="true">
+                <span className="h-5 w-20 animate-pulse rounded-full bg-[var(--color-bg-auth-pill)]" />
+                <span className="h-5 w-14 animate-pulse rounded-full bg-[var(--color-bg-auth-pill)]" />
+              </div>
+            ) : profileSummaryChips.length > 0 ? (
               profileSummaryChips.map((chip) => (
                 <span
                   key={chip}
@@ -491,16 +684,28 @@ export function DashboardWorkspace() {
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-2">
-          <Link
-            href="/signin"
-            className="schemio-btn inline-flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-full px-2.5 text-[0.8125rem] font-medium text-[var(--color-text-primary)] no-underline hover:bg-[var(--color-bg-surface-hover)]"
-          >
+        <div className="flex items-center justify-between gap-1.5">
+          <div className="inline-flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-full px-2 text-[0.8125rem] font-medium text-[var(--color-text-primary)]">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-bg-auth-pill)] text-[var(--color-text-heading)]">
               <User className="h-3.5 w-3.5" strokeWidth={1.85} aria-hidden="true" />
             </span>
-            <span className="truncate">{profile.name}</span>
-          </Link>
+            {isProfileLoading ? (
+              <span className="h-3.5 w-20 animate-pulse rounded-full bg-[var(--color-bg-auth-pill)]" />
+            ) : (
+              <span className="truncate">{profile.name}</span>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSignOut}
+            disabled={isSigningOut}
+            aria-label="Sign out"
+            title="Sign out"
+            className="schemio-btn grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)] disabled:opacity-50"
+          >
+            <LogOut className="h-[15px] w-[15px]" strokeWidth={1.75} aria-hidden="true" />
+          </button>
 
           <button
             type="button"
@@ -1075,14 +1280,14 @@ export function DashboardWorkspace() {
                         name="prof-pwd"
                         checked={selected}
                         onChange={() => {
-                          setProfile((prev) => {
-                            const next = {
-                              ...prev,
-                              hasDisability: opt.has,
-                              disabilityTier: opt.tier,
-                            };
-                            saveProfile(next);
-                            return next;
+                          setProfile((prev) => ({
+                            ...prev,
+                            hasDisability: opt.has,
+                            disabilityTier: opt.tier,
+                          }));
+                          queueProfilePatch({
+                            hasDisability: opt.has,
+                            disabilityTier: opt.tier ?? null,
                           });
                         }}
                         className="sr-only"

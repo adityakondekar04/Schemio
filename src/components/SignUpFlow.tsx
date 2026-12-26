@@ -30,7 +30,6 @@ import {
   toggleThemeWithTransition,
   type ThemePreference,
 } from "@/lib/theme";
-import { saveProfile } from "@/data/schemes";
 import { PersonalizedSelect, type SelectOption } from "./PersonalizedSelect";
 import { SchemioLogo } from "./SchemioLogo";
 
@@ -222,7 +221,13 @@ export function SignUpFlow() {
   const [disabilityTier, setDisabilityTier] = useState<DisabilityTier>("");
 
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const [touched, setTouched] = useState<TouchedFields>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [accountCreated, setAccountCreated] = useState(false);
+  const [profileVersion, setProfileVersion] = useState<number | undefined>(
+    undefined
+  );
   const [announcement, setAnnouncement] = useState("");
 
   const [themePref, setThemePref] = useState<ThemePreference>("system");
@@ -315,8 +320,18 @@ export function SignUpFlow() {
     setErrors((prev) => ({ ...prev, [field]: validateField(field, val) }));
   };
 
-  const handleStep1Submit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleStep1Submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isSubmitting) return;
+    setFormError(null);
+
+    if (accountCreated && !usedGooglePreview) {
+      setStep(2);
+      setAnnouncement("Step 2 of 3: About you.");
+      focusHeading();
+      return;
+    }
+
     const nextErrors: FieldErrors = {
       name: validateField("name", name),
       email: validateField("email", email),
@@ -341,10 +356,50 @@ export function SignUpFlow() {
       return;
     }
 
-    setUsedGooglePreview(false);
-    setStep(2);
-    setAnnouncement("Step 2 of 3: About you.");
-    focusHeading();
+    setIsSubmitting(true);
+    try {
+      const res = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim().toLowerCase(),
+          password,
+        }),
+      });
+      const json = (await res.json().catch(() => null)) as
+        | { ok: true; data: { user: { id: string; email: string; name: string } } }
+        | { ok: false; error?: { code?: string; message?: string } }
+        | null;
+
+      if (!res.ok || !json || !json.ok) {
+        const code = json && !json.ok ? json.error?.code : undefined;
+        const message =
+          (json && !json.ok ? json.error?.message : undefined) ??
+          "Could not create your account. Please try again.";
+        if (code === "EMAIL_TAKEN") {
+          setErrors((prev) => ({ ...prev, email: message }));
+          emailRef.current?.focus();
+        } else {
+          setFormError(message);
+        }
+        setAnnouncement(message);
+        return;
+      }
+
+      setUsedGooglePreview(false);
+      setAccountCreated(true);
+      setProfileVersion(1);
+      setStep(2);
+      setAnnouncement("Account created. Step 2 of 3: About you.");
+      focusHeading();
+    } catch {
+      const msg = "Network error. Please check your connection and try again.";
+      setFormError(msg);
+      setAnnouncement(msg);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleGoogleContinue = () => {
@@ -370,33 +425,74 @@ export function SignUpFlow() {
     focusHeading();
   };
 
-  const persistProfile = () => {
-    saveProfile({
-      name: usedGooglePreview ? "Citizen" : name.trim() || "Citizen",
-      language,
-      role,
-      age: age.trim() ? Number(age.trim()) : undefined,
-      gender: gender || undefined,
-      state: stateName || undefined,
-      area: area || undefined,
-      occupation: occupation || undefined,
-      category: category || undefined,
-      income: (income || undefined) as
-        | "under_1l"
-        | "1l_2_5l"
-        | "2_5l_5l"
-        | "5l_8l"
-        | "above_8l"
-        | undefined,
-      hasDisability: hasDisability === "yes",
-      disabilityTier:
-        hasDisability === "yes" && disabilityTier ? disabilityTier : undefined,
-    });
+  const persistProfile = async (): Promise<boolean> => {
+    if (usedGooglePreview || !accountCreated) {
+      return true;
+    }
+    setFormError(null);
+    setIsSubmitting(true);
+    try {
+      const payload = {
+        name: name.trim() || "Citizen",
+        language,
+        role,
+        age: age.trim() ? Number(age.trim()) : null,
+        gender: gender || null,
+        state: stateName || null,
+        area: area || null,
+        occupation: occupation || null,
+        category: category || null,
+        income: (income || null) as
+          | "under_1l"
+          | "1l_2_5l"
+          | "2_5l_5l"
+          | "5l_8l"
+          | "above_8l"
+          | null,
+        hasDisability: hasDisability === "yes",
+        disabilityTier:
+          hasDisability === "yes" && disabilityTier ? disabilityTier : null,
+        ...(profileVersion !== undefined ? { expectedVersion: profileVersion } : {}),
+      };
+
+      const res = await fetch("/api/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const json = (await res.json().catch(() => null)) as
+        | { ok: true; data: { version?: number } }
+        | { ok: false; error?: { message?: string } }
+        | null;
+
+      if (!res.ok || !json || !json.ok) {
+        const msg =
+          (json && !json.ok ? json.error?.message : undefined) ??
+          "Could not save your profile details. Please try again.";
+        setFormError(msg);
+        setAnnouncement(msg);
+        return false;
+      }
+
+      if (typeof json.data.version === "number") {
+        setProfileVersion(json.data.version);
+      }
+      return true;
+    } catch {
+      const msg = "Network error while saving your profile. Please try again.";
+      setFormError(msg);
+      setAnnouncement(msg);
+      return false;
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
-  const handleStep3Submit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleStep3Submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    persistProfile();
+    if (isSubmitting) return;
+    const saved = await persistProfile();
+    if (!saved) return;
     setStep("done");
     setAnnouncement("Account ready.");
     focusHeading();
@@ -683,19 +779,30 @@ export function SignUpFlow() {
               </div>
 
               <div className="pt-1.5">
+                {formError && (
+                  <p
+                    role="alert"
+                    className="mb-2.5 flex items-center gap-1.5 px-2 text-[0.75rem] font-medium text-[var(--color-text-error)]"
+                  >
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{formError}</span>
+                  </p>
+                )}
                 <button
                   type="submit"
-                  className="schemio-btn schemio-btn-primary h-[46px] w-full cursor-pointer rounded-full bg-[var(--color-accent-solid)] text-[0.9375rem] font-medium text-[var(--color-text-on-accent)]"
+                  disabled={isSubmitting}
+                  className="schemio-btn schemio-btn-primary h-[46px] w-full cursor-pointer rounded-full bg-[var(--color-accent-solid)] text-[0.9375rem] font-medium text-[var(--color-text-on-accent)] disabled:cursor-not-allowed disabled:opacity-70"
                 >
-                  Continue
+                  {isSubmitting ? "Creating account…" : "Continue"}
                 </button>
                 <button
                   type="button"
+                  disabled={isSubmitting}
                   onClick={handleGoogleContinue}
-                  className="schemio-btn mt-2.5 flex h-[46px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[var(--color-bg-auth-pill)] text-[0.875rem] font-medium text-[var(--color-text-heading)] hover:bg-[var(--color-bg-auth-pill-hover)]"
+                  className="schemio-btn mt-2.5 flex h-[46px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[var(--color-bg-auth-pill)] text-[0.875rem] font-medium text-[var(--color-text-heading)] hover:bg-[var(--color-bg-auth-pill-hover)] disabled:opacity-60"
                 >
                   <GoogleMark />
-                  <span>Continue with Google</span>
+                  <span>Continue with Google (preview)</span>
                 </button>
               </div>
             </form>
@@ -982,11 +1089,14 @@ export function SignUpFlow() {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  persistProfile();
+                disabled={isSubmitting}
+                onClick={async () => {
+                  if (isSubmitting) return;
+                  const saved = await persistProfile();
+                  if (!saved) return;
                   goToStep("done", "Account ready.");
                 }}
-                className="schemio-btn -me-2 inline-flex min-h-9 cursor-pointer items-center rounded-full px-2.5 text-[0.8125rem] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-auth-pill)] hover:text-[var(--color-text-heading)]"
+                className="schemio-btn -me-2 inline-flex min-h-9 cursor-pointer items-center rounded-full px-2.5 text-[0.8125rem] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-auth-pill)] hover:text-[var(--color-text-heading)] disabled:opacity-60"
               >
                 Skip
               </button>
@@ -1208,11 +1318,21 @@ export function SignUpFlow() {
               </AnimatePresence>
 
               <div className="pt-1.5">
+                {formError && (
+                  <p
+                    role="alert"
+                    className="mb-2.5 flex items-center gap-1.5 px-2 text-[0.75rem] font-medium text-[var(--color-text-error)]"
+                  >
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{formError}</span>
+                  </p>
+                )}
                 <button
                   type="submit"
-                  className="schemio-btn schemio-btn-primary h-[46px] w-full cursor-pointer rounded-full bg-[var(--color-accent-solid)] text-[0.9375rem] font-medium text-[var(--color-text-on-accent)]"
+                  disabled={isSubmitting}
+                  className="schemio-btn schemio-btn-primary h-[46px] w-full cursor-pointer rounded-full bg-[var(--color-accent-solid)] text-[0.9375rem] font-medium text-[var(--color-text-on-accent)] disabled:cursor-not-allowed disabled:opacity-70"
                 >
-                  Create account
+                  {isSubmitting ? "Saving profile…" : "Finish setup"}
                 </button>
               </div>
             </form>
@@ -1236,9 +1356,11 @@ export function SignUpFlow() {
               >
                 You&apos;re all set
               </h1>
-              <span className="rounded-full bg-[var(--color-bg-auth-pill)] px-2.5 py-0.5 text-[0.6875rem] font-medium text-[var(--color-text-secondary)]">
-                Preview
-              </span>
+              {usedGooglePreview && (
+                <span className="rounded-full bg-[var(--color-bg-auth-pill)] px-2.5 py-0.5 text-[0.6875rem] font-medium text-[var(--color-text-secondary)]">
+                  Preview
+                </span>
+              )}
             </div>
 
             {!usedGooglePreview && email.trim() && (
