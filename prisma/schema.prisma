@@ -1,0 +1,177 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
+}
+
+// ---------------------------------------------------------------------------
+// Authentication & User Profile (Shift 01)
+// ---------------------------------------------------------------------------
+
+model User {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email        String   @unique
+  name         String
+  passwordHash String?  @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  authSessions   AuthSession[]
+  profile        UserProfile?
+  copilotSessions Session[]
+  verifiedPlans  VerifiedPlan[]
+
+  @@map("users")
+}
+
+model AuthSession {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  tokenHash String   @unique @map("token_hash")
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  userAgent String?  @map("user_agent")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "auth_sessions_user_id_idx")
+  @@index([expiresAt], map: "auth_sessions_expires_at_idx")
+  @@map("auth_sessions")
+}
+
+model UserProfile {
+  userId          String   @id @map("user_id") @db.Uuid
+  profileJson     Json     @default("{}") @map("profile_json") @db.JsonB
+  preferencesJson Json     @default("{\"language\":\"en\",\"role\":\"self\"}") @map("preferences_json") @db.JsonB
+  version         Int      @default(1)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+// ---------------------------------------------------------------------------
+// Schemes & Deterministic Evaluation Corpus (Shift 02+)
+// ---------------------------------------------------------------------------
+
+model Scheme {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug             String
+  name             String
+  localizedNames   Json     @default("{}") @map("localized_names") @db.JsonB
+  level            String
+  state            String?
+  version          Int
+  lastVerifiedDate DateTime @map("last_verified_date") @db.Date
+  rulesJson        Json     @map("rules_json") @db.JsonB
+  documentsJson    Json     @default("[]") @map("documents_json") @db.JsonB
+  metadataJson     Json     @default("{}") @map("metadata_json") @db.JsonB
+  isActive         Boolean  @default(true) @map("is_active")
+  publishedAt      DateTime @default(now()) @map("published_at") @db.Timestamptz(6)
+
+  notifications WhatsappNotification[]
+
+  @@unique([slug, version], map: "schemes_slug_version_key")
+  @@index([isActive, slug, version(sort: Desc)], map: "schemes_active_slug_version_idx")
+  @@map("schemes")
+}
+
+// ---------------------------------------------------------------------------
+// Co-Pilot Conversations (intentionally separate from auth_sessions)
+// ---------------------------------------------------------------------------
+
+model Session {
+  id                     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId                 String?  @map("user_id") @db.Uuid
+  language               String   @default("en")
+  caregiverMode          Boolean  @default(false) @map("caregiver_mode")
+  factsJson              Json     @default("{}") @map("facts_json") @db.JsonB
+  provenanceJson         Json     @default("{}") @map("provenance_json") @db.JsonB
+  messagesJson           Json     @default("[]") @map("messages_json") @db.JsonB
+  evaluationSnapshotJson Json?    @map("evaluation_snapshot_json") @db.JsonB
+  status                 String   @default("active")
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user          User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  verifiedPlans VerifiedPlan[]
+
+  @@index([userId], map: "sessions_user_id_idx")
+  @@index([status, updatedAt(sort: Desc)], map: "sessions_status_updated_at_idx")
+  @@map("sessions")
+}
+
+// ---------------------------------------------------------------------------
+// HITL Audit Log & Verified Action Plans
+// ---------------------------------------------------------------------------
+
+model VerifiedPlan {
+  id                 String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  checklistToken     String   @unique @map("checklist_token")
+  sessionId          String?  @map("session_id") @db.Uuid
+  userId             String?  @map("user_id") @db.Uuid
+  approvedFactsJson  Json     @map("approved_facts_json") @db.JsonB
+  schemeVersionsJson Json     @map("scheme_versions_json") @db.JsonB
+  verdictsTraceJson  Json     @map("verdicts_trace_json") @db.JsonB
+  actionPlansJson    Json     @map("action_plans_json") @db.JsonB
+  approvedAt         DateTime @default(now()) @map("approved_at") @db.Timestamptz(6)
+
+  session            Session?            @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  user               User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  alertSubscriptions AlertSubscription[]
+
+  @@index([userId], map: "verified_plans_user_id_idx")
+  @@index([sessionId], map: "verified_plans_session_id_idx")
+  @@map("verified_plans")
+}
+
+// ---------------------------------------------------------------------------
+// Proactive WhatsApp Alerts & Idempotent Delivery Receipts
+// ---------------------------------------------------------------------------
+
+model AlertSubscription {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  phoneE164         String    @unique @map("phone_e164")
+  preferredLanguage String    @default("en") @map("preferred_language")
+  caregiverMode     Boolean   @default(false) @map("caregiver_mode")
+  verifiedFactsJson Json      @default("{}") @map("verified_facts_json") @db.JsonB
+  verifiedPlanId    String?   @map("verified_plan_id") @db.Uuid
+  consentGivenAt    DateTime  @default(now()) @map("consent_given_at") @db.Timestamptz(6)
+  isActive          Boolean   @default(true) @map("is_active")
+  optedOutAt        DateTime? @map("opted_out_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  verifiedPlan  VerifiedPlan?          @relation(fields: [verifiedPlanId], references: [id], onDelete: SetNull)
+  notifications WhatsappNotification[]
+
+  @@index([isActive], map: "alert_subscriptions_is_active_idx")
+  @@map("alert_subscriptions")
+}
+
+model WhatsappNotification {
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  subscriptionId    String    @map("subscription_id") @db.Uuid
+  schemeId          String    @map("scheme_id") @db.Uuid
+  schemeVersion     Int       @map("scheme_version")
+  status            String    @default("pending")
+  provider          String
+  providerMessageId String?   @map("provider_message_id")
+  matchedProofJson  Json?     @map("matched_proof_json") @db.JsonB
+  checklistToken    String?   @map("checklist_token")
+  messagePreview    String?   @map("message_preview")
+  errorMessage      String?   @map("error_message")
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  sentAt            DateTime? @map("sent_at") @db.Timestamptz(6)
+
+  subscription AlertSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  scheme       Scheme            @relation(fields: [schemeId], references: [id], onDelete: Cascade)
+
+  @@unique([subscriptionId, schemeId, schemeVersion], map: "whatsapp_notifications_sub_scheme_ver_key")
+  @@index([providerMessageId], map: "whatsapp_notifications_provider_msg_id_idx")
+  @@index([status, createdAt(sort: Desc)], map: "whatsapp_notifications_status_created_at_idx")
+  @@map("whatsapp_notifications")
+}
