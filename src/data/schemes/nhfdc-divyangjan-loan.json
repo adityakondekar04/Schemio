@@ -1,0 +1,81 @@
+{
+  "slug": "nhfdc-divyangjan-loan",
+  "name": "NHFDC Divyangjan Swavalamban Concessional Loan",
+  "localizedNames": {
+    "hi": "NHFDC दिव्यांगजन स्वावलंबन रियायती ऋण योजना",
+    "mr": "NHFDC दिव्यांगजन स्वावलंबन सवलतीचे कर्ज योजना"
+  },
+  "department": "National Divyangjan Finance and Development Corporation (NDFDC / NHFDC)",
+  "level": "central",
+  "version": 1,
+  "lastVerifiedDate": "2026-12-27",
+  "benefitSummary": "Low-interest credit for PwD entrepreneurs aged 18+ without a BPL income cap",
+  "applicationMode": "online_only",
+  "officialPortalUrl": "https://www.nhfdc.nic.in",
+  "deadline": {
+    "type": "rolling",
+    "label": "Open year-round through channelizing agencies"
+  },
+  "tags": ["pwd", "livelihood", "loan", "no_bpl_cap", "benchmark_40"],
+  "metadata": {
+    "isDemo": false,
+    "note": "Strong income-independent pivot for PwDs excluded from BPL-capped pensions."
+  },
+  "rules": {
+    "all": [
+      {
+        "id": "NHFDC-ELIG-DISABILITY",
+        "fact": "disability_percentage",
+        "op": "gte",
+        "value": 40,
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "NHFDC-SWAVALAMBAN-DISABILITY-UNVERIFIED",
+          "summary": "Applicant must be an Indian citizen with 40% or more disability.",
+          "sourceTitle": "NDFDC / NHFDC Swavalamban Guidelines",
+          "sourceUrl": "https://www.nhfdc.nic.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Confirm exact clause ID and current loan ceiling / interest rate slabs."
+        }
+      },
+      {
+        "id": "NHFDC-ELIG-AGE",
+        "fact": "age",
+        "op": "gte",
+        "value": 18,
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "NHFDC-SWAVALAMBAN-AGE-UNVERIFIED",
+          "summary": "Applicant must be at least 18 years old.",
+          "sourceTitle": "NDFDC / NHFDC Swavalamban Guidelines",
+          "sourceUrl": "https://www.nhfdc.nic.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Confirm exact age bounds (upper age limit if any) in current guidelines."
+        }
+      },
+      {
+        "id": "NHFDC-ELIG-OCCUPATION",
+        "fact": "occupation",
+        "op": "in",
+        "value": ["self_employed", "unemployed"],
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "NHFDC-SWAVALAMBAN-LIVELIHOOD-UNVERIFIED",
+          "summary": "Targeted at self-employed or unemployed PwDs starting/expanding an income-generating activity.",
+          "sourceTitle": "NDFDC / NHFDC Swavalamban Guidelines",
+          "sourceUrl": "https://www.nhfdc.nic.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Verify exact eligible activity & applicant categories on NDFDC portal."
+        }
+      }
+    ]
+  },
+  "requiredDocuments": ["udid_card", "aadhaar_card", "bank_passbook", "business_proposal"],
+  "alternativeSchemeSlugs": ["adip-assistive-devices", "sanjay-gandhi-niradhar"]
+}

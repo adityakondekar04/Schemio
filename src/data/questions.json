@@ -1,0 +1,490 @@
+{
+  "has_disability": {
+    "fact": "has_disability",
+    "type": "boolean",
+    "prompt": {
+      "en": "Do you have a recognized physical, sensory, or intellectual disability?",
+      "hi": "क्या आपको कोई मान्यता प्राप्त शारीरिक, संवेदी या बौद्धिक दिव्यांगता है?",
+      "mr": "तुम्हाला कोणतेही मान्यताप्राप्त शारीरिक, संवेदी किंवा बौद्धिक अपंगत्व आहे का?"
+    },
+    "caregiverPrompt": {
+      "en": "Does the person you are helping have a recognized disability?",
+      "hi": "जिस व्यक्ति की आप मदद कर रहे हैं, क्या उन्हें कोई मान्यता प्राप्त दिव्यांगता है?",
+      "mr": "तुम्ही ज्यांची मदत करत आहात, त्यांना मान्यताप्राप्त अपंगत्व आहे का?"
+    },
+    "chips": [
+      {
+        "label": { "en": "Yes", "hi": "हाँ", "mr": "होय" },
+        "value": true
+      },
+      {
+        "label": { "en": "No", "hi": "नहीं", "mr": "नाही" },
+        "value": false
+      }
+    ],
+    "whyTemplate": {
+      "en": "Confirming disability status determines whether to check {schemes}.",
+      "hi": "दिव्यांगता की पुष्टि से तय होता है कि {schemes} की जाँच करनी है या नहीं।",
+      "mr": "अपंगत्वाची खात्री केल्याने {schemes} तपासायच्या की नाही हे ठरते."
+    }
+  },
+  "disability_percentage": {
+    "fact": "disability_percentage",
+    "type": "number",
+    "prompt": {
+      "en": "What is your certified disability percentage?",
+      "hi": "आपकी प्रमाणित दिव्यांगता का प्रतिशत कितना है?",
+      "mr": "तुमच्या प्रमाणपत्रावरील अपंगत्वाची टक्केवारी किती आहे?"
+    },
+    "caregiverPrompt": {
+      "en": "What is their certified disability percentage?",
+      "hi": "उनकी प्रमाणित दिव्यांगता का प्रतिशत कितना है?",
+      "mr": "त्यांच्या प्रमाणपत्रावरील अपंगत्वाची टक्केवारी किती आहे?"
+    },
+    "chips": [
+      {
+        "label": { "en": "Below 40%", "hi": "40% से कम", "mr": "40% पेक्षा कमी" },
+        "value": 30
+      },
+      {
+        "label": { "en": "40% – 59%", "hi": "40% – 59%", "mr": "40% – 59%" },
+        "value": 50
+      },
+      {
+        "label": { "en": "60% – 79%", "hi": "60% – 79%", "mr": "60% – 79%" },
+        "value": 65
+      },
+      {
+        "label": { "en": "80% or more", "hi": "80% या अधिक", "mr": "80% किंवा अधिक" },
+        "value": 80
+      }
+    ],
+    "whyTemplate": {
+      "en": "The 40% vs. 80% threshold routes you between {schemes}.",
+      "hi": "40% बनाम 80% की सीमा तय करती है कि आप {schemes} के लिए पात्र हैं।",
+      "mr": "40% आणि 80% या मर्यादेमुळे {schemes} मधील पात्रता ठरते."
+    },
+    "note": "HI/MR phrasing should be reviewed by a native speaker before public launch."
+  },
+  "annual_family_income_inr": {
+    "fact": "annual_family_income_inr",
+    "type": "number",
+    "prompt": {
+      "en": "What is your approximate total annual family income?",
+      "hi": "आपके परिवार की कुल अनुमानित वार्षिक आय कितनी है?",
+      "mr": "तुमच्या कुटुंबाचे अंदाजे एकूण वार्षिक उत्पन्न किती आहे?"
+    },
+    "caregiverPrompt": {
+      "en": "What is their approximate total annual family income?",
+      "hi": "उनके परिवार की कुल अनुमानित वार्षिक आय कितनी है?",
+      "mr": "त्यांच्या कुटुंबाचे अंदाजे एकूण वार्षिक उत्पन्न किती आहे?"
+    },
+    "chips": [
+      {
+        "label": { "en": "Under ₹50,000", "hi": "₹50,000 से कम", "mr": "₹50,000 पेक्षा कमी" },
+        "value": 45000
+      },
+      {
+        "label": { "en": "₹50k – ₹1L", "hi": "₹50 हज़ार – ₹1 लाख", "mr": "₹50 हजार – ₹1 लाख" },
+        "value": 85000
+      },
+      {
+        "label": { "en": "₹1L – ₹2.5L", "hi": "₹1 – ₹2.5 लाख", "mr": "₹1 – ₹2.5 लाख" },
+        "value": 200000
+      },
+      {
+        "label": { "en": "Above ₹2.5L", "hi": "₹2.5 लाख से अधिक", "mr": "₹2.5 लाखांपेक्षा जास्त" },
+        "value": 350000
+      }
+    ],
+    "whyTemplate": {
+      "en": "Exact family income resolves the income cap checks for {schemes}.",
+      "hi": "सटीक पारिवारिक आय से {schemes} की आय सीमा जाँची जाती है।",
+      "mr": "अचूक कौटुंबिक उत्पन्नावरून {schemes} ची उत्पन्न मर्यादा तपासली जाते."
+    }
+  },
+  "age": {
+    "fact": "age",
+    "type": "number",
+    "prompt": {
+      "en": "What is your current age in completed years?",
+      "hi": "आपकी वर्तमान आयु कितने वर्ष है?",
+      "mr": "तुमचे सध्याचे वय किती वर्षे आहे?"
+    },
+    "caregiverPrompt": {
+      "en": "What is their current age in completed years?",
+      "hi": "उनकी वर्तमान आयु कितने वर्ष है?",
+      "mr": "त्यांचे सध्याचे वय किती वर्षे आहे?"
+    },
+    "chips": [
+      {
+        "label": { "en": "Under 18", "hi": "18 से कम", "mr": "18 पेक्षा कमी" },
+        "value": 16
+      },
+      {
+        "label": { "en": "18 – 25", "hi": "18 – 25", "mr": "18 – 25" },
+        "value": 21
+      },
+      {
+        "label": { "en": "26 – 60", "hi": "26 – 60", "mr": "26 – 60" },
+        "value": 40
+      },
+      {
+        "label": { "en": "61 – 79", "hi": "61 – 79", "mr": "61 – 79" },
+        "value": 64
+      }
+    ],
+    "whyTemplate": {
+      "en": "Age bands directly determine eligibility for {schemes}.",
+      "hi": "आयु सीमा सीधे तय करती है कि आप {schemes} के लिए पात्र हैं।",
+      "mr": "वयोगटामुळे थेट {schemes} ची पात्रता ठरते."
+    }
+  },
+  "state": {
+    "fact": "state",
+    "type": "choice",
+    "prompt": {
+      "en": "Which state or union territory do you currently reside in?",
+      "hi": "आप वर्तमान में किस राज्य या केंद्र शासित प्रदेश में रहते हैं?",
+      "mr": "तुम्ही सध्या कोणत्या राज्यात किंवा केंद्रशासित प्रदेशात राहता?"
+    },
+    "caregiverPrompt": {
+      "en": "Which state or union territory do they currently reside in?",
+      "hi": "वे वर्तमान में किस राज्य या केंद्र शासित प्रदेश में रहते हैं?",
+      "mr": "ते सध्या कोणत्या राज्यात किंवा केंद्रशासित प्रदेशात राहतात?"
+    },
+    "chips": [
+      {
+        "label": { "en": "Maharashtra", "hi": "महाराष्ट्र", "mr": "महाराष्ट्र" },
+        "value": "Maharashtra"
+      },
+      {
+        "label": { "en": "Gujarat", "hi": "गुजरात", "mr": "गुजरात" },
+        "value": "Gujarat"
+      },
+      {
+        "label": { "en": "Karnataka", "hi": "कर्नाटक", "mr": "कर्नाटक" },
+        "value": "Karnataka"
+      },
+      {
+        "label": { "en": "Other state", "hi": "अन्य राज्य", "mr": "इतर राज्य" },
+        "value": "Other"
+      }
+    ],
+    "whyTemplate": {
+      "en": "State domicile unlocks state-run schemes including {schemes}.",
+      "hi": "राज्य निवासी स्थिति से {schemes} जैसी राज्य योजनाएँ खुलती हैं।",
+      "mr": "राज्याच्या रहिवासावरून {schemes} यांसारख्या राज्य योजनांची पात्रता ठरते."
+    }
+  },
+  "occupation": {
+    "fact": "occupation",
+    "type": "choice",
+    "prompt": {
+      "en": "What best describes your current occupation?",
+      "hi": "आपका वर्तमान व्यवसाय क्या है?",
+      "mr": "तुमचा सध्याचा व्यवसाय कोणता आहे?"
+    },
+    "caregiverPrompt": {
+      "en": "What best describes their current occupation?",
+      "hi": "उनका वर्तमान व्यवसाय क्या है?",
+      "mr": "त्यांचा सध्याचा व्यवसाय कोणता आहे?"
+    },
+    "chips": [
+      {
+        "label": { "en": "Student", "hi": "छात्र", "mr": "विद्यार्थी" },
+        "value": "student"
+      },
+      {
+        "label": { "en": "Farmer", "hi": "किसान", "mr": "शेतकरी" },
+        "value": "farmer"
+      },
+      {
+        "label": { "en": "Self-employed", "hi": "स्वरोजगार", "mr": "स्वयंरोजगार" },
+        "value": "self_employed"
+      },
+      {
+        "label": { "en": "Unemployed", "hi": "बेरोजगार", "mr": "बेरोजगार" },
+        "value": "unemployed"
+      }
+    ],
+    "whyTemplate": {
+      "en": "Occupation determines eligibility for targeted support like {schemes}.",
+      "hi": "व्यवसाय से {schemes} जैसी विशेष योजनाओं की पात्रता तय होती है।",
+      "mr": "व्यवसायावरून {schemes} यांसारख्या विशिष्ट योजनांची पात्रता ठरते."
+    }
+  },
+  "gender": {
+    "fact": "gender",
+    "type": "choice",
+    "prompt": {
+      "en": "What is your gender as listed on Aadhaar?",
+      "hi": "आधार कार्ड के अनुसार आपका लिंग क्या है?",
+      "mr": "आधार कार्डनुसार तुमचे लिंग कोणते आहे?"
+    },
+    "caregiverPrompt": {
+      "en": "What is their gender as listed on Aadhaar?",
+      "hi": "आधार कार्ड के अनुसार उनका लिंग क्या है?",
+      "mr": "आधार कार्डनुसार त्यांचे लिंग कोणते आहे?"
+    },
+    "chips": [
+      {
+        "label": { "en": "Female", "hi": "महिला", "mr": "महिला" },
+        "value": "female"
+      },
+      {
+        "label": { "en": "Male", "hi": "पुरुष", "mr": "पुरुष" },
+        "value": "male"
+      },
+      {
+        "label": { "en": "Other", "hi": "अन्य", "mr": "इतर" },
+        "value": "other"
+      }
+    ],
+    "whyTemplate": {
+      "en": "Checking gender verifies eligibility for women-focused schemes such as {schemes}.",
+      "hi": "लिंग की जानकारी से {schemes} जैसी योजनाओं की पात्रता जाँची जाती है।",
+      "mr": "लिंगाच्या माहितीवरून {schemes} सारख्या महिलाकेंद्रित योजनांची पात्रता ठरते."
+    }
+  },
+  "owns_four_wheeler": {
+    "fact": "owns_four_wheeler",
+    "type": "boolean",
+    "prompt": {
+      "en": "Does anyone in your household own a registered four-wheeler (excluding tractors)?",
+      "hi": "क्या आपके परिवार में किसी के नाम चार पहिया वाहन (ट्रैक्टर को छोड़कर) है?",
+      "mr": "तुमच्या कुटुंबातील कोणाच्या नावावर चारचाकी वाहन (ट्रॅक्टर वगळून) आहे का?"
+    },
+    "caregiverPrompt": {
+      "en": "Does anyone in their household own a four-wheeler (excluding tractors)?",
+      "hi": "क्या उनके परिवार में किसी के नाम चार पहिया वाहन (ट्रैक्टर को छोड़कर) है?",
+      "mr": "त्यांच्या कुटुंबातील कोणाच्या नावावर चारचाकी वाहन (ट्रॅक्टर वगळून) आहे का?"
+    },
+    "chips": [
+      {
+        "label": { "en": "Yes", "hi": "हाँ", "mr": "होय" },
+        "value": true
+      },
+      {
+        "label": { "en": "No", "hi": "नहीं", "mr": "नाही" },
+        "value": false
+      }
+    ],
+    "whyTemplate": {
+      "en": "Checking four-wheeler ownership catches hidden exclusion rules for {schemes}.",
+      "hi": "चार पहिया वाहन की जाँच से {schemes} के अयोग्यता नियम स्पष्ट होते हैं।",
+      "mr": "चारचाकी वाहनाची तपासणी केल्याने {schemes} मधील अपात्रतेचे नियम आधीच कळतात."
+    }
+  },
+  "is_income_tax_payer": {
+    "fact": "is_income_tax_payer",
+    "type": "boolean",
+    "prompt": {
+      "en": "Does anyone in your family pay income tax?",
+      "hi": "क्या आपके परिवार में कोई आयकर (Income Tax) भरता है?",
+      "mr": "तुमच्या कुटुंबातील कोणीही आयकर (Income Tax) भरते का?"
+    },
+    "caregiverPrompt": {
+      "en": "Does anyone in their family pay income tax?",
+      "hi": "क्या उनके परिवार में कोई आयकर (Income Tax) भरता है?",
+      "mr": "त्यांच्या कुटुंबातील कोणीही आयकर (Income Tax) भरते का?"
+    },
+    "chips": [
+      {
+        "label": { "en": "Yes", "hi": "हाँ", "mr": "होय" },
+        "value": true
+      },
+      {
+        "label": { "en": "No", "hi": "नहीं", "mr": "नाही" },
+        "value": false
+      }
+    ],
+    "whyTemplate": {
+      "en": "Taxpayer status is an exclusion check used by {schemes}.",
+      "hi": "आयकर स्थिति {schemes} के लिए एक महत्वपूर्ण अपात्रता जाँच है।",
+      "mr": "आयकर भरणे हा {schemes} साठी एक महत्त्वाचा अपात्रता नियम आहे."
+    }
+  },
+  "has_govt_employee_in_family": {
+    "fact": "has_govt_employee_in_family",
+    "type": "boolean",
+    "prompt": {
+      "en": "Is anyone in your family a regular government employee or pensioner?",
+      "hi": "क्या आपके परिवार में कोई नियमित सरकारी कर्मचारी या पेंशनभोगी है?",
+      "mr": "तुमच्या कुटुंबात कोणीही कायमस्वरूपी सरकारी कर्मचारी किंवा निवृत्तीवेतनधारक आहे का?"
+    },
+    "caregiverPrompt": {
+      "en": "Is anyone in their family a regular government employee or pensioner?",
+      "hi": "क्या उनके परिवार में कोई नियमित सरकारी कर्मचारी या पेंशनभोगी है?",
+      "mr": "त्यांच्या कुटुंबात कोणीही कायमस्वरूपी सरकारी कर्मचारी किंवा निवृत्तीवेतनधारक आहे का?"
+    },
+    "chips": [
+      {
+        "label": { "en": "Yes", "hi": "हाँ", "mr": "होय" },
+        "value": true
+      },
+      {
+        "label": { "en": "No", "hi": "नहीं", "mr": "नाही" },
+        "value": false
+      }
+    ],
+    "whyTemplate": {
+      "en": "Regular government employment in the family disqualifies applicants from {schemes}.",
+      "hi": "परिवार में सरकारी नौकरी होने पर {schemes} से अयोग्यता हो सकती है।",
+      "mr": "कुटुंबात सरकारी नोकरी असल्यास {schemes} साठी अपात्रता लागू होऊ शकते."
+    }
+  },
+  "receiving_other_state_pension": {
+    "fact": "receiving_other_state_pension",
+    "type": "boolean",
+    "prompt": {
+      "en": "Are you already receiving another monthly state pension?",
+      "hi": "क्या आपको पहले से कोई अन्य मासिक राज्य पेंशन मिल रही है?",
+      "mr": "तुम्हाला आधीपासून इतर कोणतेही मासिक राज्य निवृत्तीवेतन मिळत आहे का?"
+    },
+    "caregiverPrompt": {
+      "en": "Are they already receiving another monthly state pension?",
+      "hi": "क्या उन्हें पहले से कोई अन्य मासिक राज्य पेंशन मिल रही है?",
+      "mr": "त्यांना आधीपासून इतर कोणतेही मासिक राज्य निवृत्तीवेतन मिळत आहे का?"
+    },
+    "chips": [
+      {
+        "label": { "en": "Yes", "hi": "हाँ", "mr": "होय" },
+        "value": true
+      },
+      {
+        "label": { "en": "No", "hi": "नहीं", "mr": "नाही" },
+        "value": false
+      }
+    ],
+    "whyTemplate": {
+      "en": "Duplicate pension rules affect your eligibility for {schemes}.",
+      "hi": "दोहरी पेंशन पर रोक का नियम {schemes} की पात्रता पर असर डालता है।",
+      "mr": "दुहेरी पेन्शनवरील निर्बंधांमुळे {schemes} ची पात्रता ठरते."
+    }
+  },
+  "months_since_last_aid_received": {
+    "fact": "months_since_last_aid_received",
+    "type": "number",
+    "prompt": {
+      "en": "How many months ago did you last receive a free assistive aid under ADIP?",
+      "hi": "आपने पिछली बार ADIP योजना के तहत सहायता उपकरण कितने महीने पहले लिया था?",
+      "mr": "तुम्हाला शेवटच्या वेळी ADIP योजनेतून सहायक उपकरण मिळून किती महिने झाले?"
+    },
+    "caregiverPrompt": {
+      "en": "How many months ago did they last receive an assistive aid under ADIP?",
+      "hi": "उन्हें पिछली बार ADIP के तहत सहायता उपकरण मिले कितने महीने हुए?",
+      "mr": "त्यांना शेवटच्या वेळी ADIP योजनेतून सहायक उपकरण मिळून किती महिने झाले?"
+    },
+    "chips": [
+      {
+        "label": { "en": "Never received", "hi": "कभी नहीं मिला", "mr": "कधीही नाही" },
+        "value": 999
+      },
+      {
+        "label": { "en": "Under 1 year", "hi": "1 साल से कम", "mr": "1 वर्षापेक्षा कमी" },
+        "value": 6
+      },
+      {
+        "label": { "en": "1 – 3 years", "hi": "1 – 3 साल", "mr": "1 – 3 वर्षे" },
+        "value": 24
+      },
+      {
+        "label": { "en": "3+ years ago", "hi": "3+ साल पहले", "mr": "3+ वर्षांपूर्वी" },
+        "value": 40
+      }
+    ],
+    "whyTemplate": {
+      "en": "Checking the 36-month cooldown period verifies eligibility for {schemes}.",
+      "hi": "36 महीने की प्रतीक्षा अवधि से {schemes} की पात्रता जाँची जाती है।",
+      "mr": "36 महिन्यांचा प्रतीक्षा कालावधी तपासल्याने {schemes} ची पात्रता ठरते."
+    }
+  },
+  "has_udid_card": {
+    "fact": "has_udid_card",
+    "type": "boolean",
+    "prompt": {
+      "en": "Do you already have a UDID (Swavlamban) Card?",
+      "hi": "क्या आपके पास पहले से UDID (स्वावलंबन) कार्ड है?",
+      "mr": "तुमच्याकडे आधीपासून UDID (स्वावलंबन) कार्ड आहे का?"
+    },
+    "caregiverPrompt": {
+      "en": "Do they already have a UDID (Swavlamban) Card?",
+      "hi": "क्या उनके पास पहले से UDID (स्वावलंबन) कार्ड है?",
+      "mr": "त्यांच्याकडे आधीपासून UDID (स्वावलंबन) कार्ड आहे का?"
+    },
+    "chips": [
+      {
+        "label": { "en": "Yes, I have it", "hi": "हाँ, है", "mr": "होय, आहे" },
+        "value": true
+      },
+      {
+        "label": { "en": "Not yet", "hi": "अभी नहीं", "mr": "अद्याप नाही" },
+        "value": false
+      }
+    ],
+    "whyTemplate": {
+      "en": "A UDID card is a Step-0 prerequisite needed before applying to {schemes}.",
+      "hi": "UDID कार्ड {schemes} में आवेदन से पहले एक जरूरी प्रारंभिक दस्तावेज़ है।",
+      "mr": "UDID कार्ड हे {schemes} साठी अर्ज करण्यापूर्वीचे आवश्यक प्राथमिक कागदपत्र आहे."
+    }
+  },
+  "has_aadhaar_bank_seeded": {
+    "fact": "has_aadhaar_bank_seeded",
+    "type": "boolean",
+    "prompt": {
+      "en": "Is your bank account Aadhaar-seeded (DBT/NPCI active)?",
+      "hi": "क्या आपका बैंक खाता आधार से लिंक (DBT/NPCI सक्रिय) है?",
+      "mr": "तुमचे बँक खाते आधारशी संलग्न (DBT/NPCI सक्रिय) आहे का?"
+    },
+    "caregiverPrompt": {
+      "en": "Is their bank account Aadhaar-seeded (DBT/NPCI active)?",
+      "hi": "क्या उनका बैंक खाता आधार से लिंक (DBT/NPCI सक्रिय) है?",
+      "mr": "त्यांचे बँक खाते आधारशी संलग्न (DBT/NPCI सक्रिय) आहे का?"
+    },
+    "chips": [
+      {
+        "label": { "en": "Yes, DBT active", "hi": "हाँ, सक्रिय है", "mr": "होय, सक्रिय आहे" },
+        "value": true
+      },
+      {
+        "label": { "en": "No / not sure", "hi": "नहीं / पता नहीं", "mr": "नाही / खात्री नाही" },
+        "value": false
+      }
+    ],
+    "whyTemplate": {
+      "en": "Direct benefit transfers require Aadhaar–bank seeding before {schemes} can pay out.",
+      "hi": "{schemes} की राशि सीधे खाते में पाने के लिए आधार-बैंक सीडिंग जरूरी है।",
+      "mr": "{schemes} ची रक्कम थेट खात्यात मिळण्यासाठी आधार-बँक सीडिंग आवश्यक आहे."
+    }
+  },
+  "owns_agricultural_land": {
+    "fact": "owns_agricultural_land",
+    "type": "boolean",
+    "prompt": {
+      "en": "Does your family own cultivable agricultural land (on 7/12 records)?",
+      "hi": "क्या आपके परिवार के नाम खेती योग्य कृषि भूमि (7/12 रिकॉर्ड पर) है?",
+      "mr": "तुमच्या कुटुंबाच्या नावावर शेतीयोग्य जमीन (7/12 उताऱ्यावर) आहे का?"
+    },
+    "caregiverPrompt": {
+      "en": "Does their family own cultivable agricultural land (on 7/12 records)?",
+      "hi": "क्या उनके परिवार के नाम खेती योग्य कृषि भूमि (7/12 रिकॉर्ड पर) है?",
+      "mr": "त्यांच्या कुटुंबाच्या नावावर शेतीयोग्य जमीन (7/12 उताऱ्यावर) आहे का?"
+    },
+    "chips": [
+      {
+        "label": { "en": "Yes", "hi": "हाँ", "mr": "होय" },
+        "value": true
+      },
+      {
+        "label": { "en": "No", "hi": "नहीं", "mr": "नाही" },
+        "value": false
+      }
+    ],
+    "whyTemplate": {
+      "en": "Land ownership decides whether to unlock farmer benefits like {schemes}.",
+      "hi": "भूमि स्वामित्व से {schemes} जैसे किसान लाभों की पात्रता तय होती है।",
+      "mr": "जमीन मालकीवरून {schemes} यांसारख्या शेतकरी योजनांची पात्रता ठरते."
+    }
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "slug": "majhi-ladki-bahin",
+  "name": "Mukhyamantri Majhi Ladki Bahin Yojana",
+  "localizedNames": {
+    "hi": "मुख्यमंत्री माझी लाडकी बहीण योजना",
+    "mr": "मुख्यमंत्री माझी लाडकी बहीण योजना"
+  },
+  "department": "Women & Child Development Department, Government of Maharashtra",
+  "level": "state",
+  "state": "Maharashtra",
+  "version": 1,
+  "lastVerifiedDate": "2026-12-27",
+  "benefitSummary": "₹1,500/month DBT support for eligible women in Maharashtra aged 21–65",
+  "applicationMode": "online_only",
+  "officialPortalUrl": "https://ladakibahin.maharashtra.gov.in",
+  "deadline": {
+    "type": "rolling",
+    "label": "Check official portal for active enrollment windows"
+  },
+  "tags": ["women", "maharashtra", "dbt"],
+  "metadata": {
+    "isDemo": false,
+    "benefitAmountSummary": "₹1,500 / month DBT"
+  },
+  "rules": {
+    "all": [
+      {
+        "id": "MLB-ELIG-GENDER",
+        "fact": "gender",
+        "op": "eq",
+        "value": "female",
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "MH-MLB-GENDER-UNVERIFIED",
+          "summary": "Scheme is for eligible women residents of Maharashtra.",
+          "sourceTitle": "WCD Maharashtra — Ladki Bahin Portal",
+          "sourceUrl": "https://ladakibahin.maharashtra.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Confirm exact GR number and clause section."
+        }
+      },
+      {
+        "id": "MLB-ELIG-STATE",
+        "fact": "state",
+        "op": "eq",
+        "value": "Maharashtra",
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "MH-MLB-STATE-UNVERIFIED",
+          "summary": "Applicant must be a permanent resident/domicile of Maharashtra.",
+          "sourceTitle": "WCD Maharashtra — Ladki Bahin Portal",
+          "sourceUrl": "https://ladakibahin.maharashtra.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Verify accepted alternative domicile proofs on official GR."
+        }
+      },
+      {
+        "id": "MLB-ELIG-AGE-MIN",
+        "fact": "age",
+        "op": "gte",
+        "value": 21,
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "MH-MLB-AGE-MIN-UNVERIFIED",
+          "summary": "Applicant must be at least 21 years old.",
+          "sourceTitle": "WCD Maharashtra — Ladki Bahin Portal",
+          "sourceUrl": "https://ladakibahin.maharashtra.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Verify exact GR clause number."
+        }
+      },
+      {
+        "id": "MLB-ELIG-AGE-MAX",
+        "fact": "age",
+        "op": "lte",
+        "value": 65,
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "MH-MLB-AGE-MAX-UNVERIFIED",
+          "summary": "Applicant must be 65 years old or younger.",
+          "sourceTitle": "WCD Maharashtra — Ladki Bahin Portal",
+          "sourceUrl": "https://ladakibahin.maharashtra.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Verify exact GR clause number."
+        }
+      },
+      {
+        "id": "MLB-ELIG-INCOME",
+        "fact": "annual_family_income_inr",
+        "op": "lte",
+        "value": 250000,
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "MH-MLB-INCOME-UNVERIFIED",
+          "summary": "Annual combined family income must not exceed ₹2,50,000.",
+          "sourceTitle": "WCD Maharashtra — Ladki Bahin Portal",
+          "sourceUrl": "https://ladakibahin.maharashtra.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Confirm yellow/orange ration card income exemption wording in official GR."
+        }
+      },
+      {
+        "id": "MLB-EXCL-4WHEELER",
+        "fact": "owns_four_wheeler",
+        "op": "is_false",
+        "kind": "exclusion",
+        "fixable": false,
+        "citation": {
+          "clauseId": "MH-MLB-4WHEELER-EXCL-UNVERIFIED",
+          "summary": "Family must not own a four-wheeler vehicle (excluding tractors).",
+          "sourceTitle": "WCD Maharashtra — Ladki Bahin Portal",
+          "sourceUrl": "https://ladakibahin.maharashtra.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Verify exact exclusion bullet and tractor exception on official GR."
+        }
+      },
+      {
+        "id": "MLB-EXCL-TAX",
+        "fact": "is_income_tax_payer",
+        "op": "is_false",
+        "kind": "exclusion",
+        "fixable": false,
+        "citation": {
+          "clauseId": "MH-MLB-TAX-EXCL-UNVERIFIED",
+          "summary": "No family member should be an income tax payer.",
+          "sourceTitle": "WCD Maharashtra — Ladki Bahin Portal",
+          "sourceUrl": "https://ladakibahin.maharashtra.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Verify exact exclusion clause number."
+        }
+      },
+      {
+        "id": "MLB-EXCL-GOVT-EMP",
+        "fact": "has_govt_employee_in_family",
+        "op": "is_false",
+        "kind": "exclusion",
+        "fixable": false,
+        "citation": {
+          "clauseId": "MH-MLB-GOVT-EMP-EXCL-UNVERIFIED",
+          "summary": "No family member should be a regular/permanent government employee or pensioner.",
+          "sourceTitle": "WCD Maharashtra — Ladki Bahin Portal",
+          "sourceUrl": "https://ladakibahin.maharashtra.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Confirm contractual/outsourced staff exception text on official GR."
+        }
+      }
+    ]
+  },
+  "requiredDocuments": [
+    "aadhaar_bank_seeding",
+    "income_certificate",
+    "domicile_certificate"
+  ],
+  "alternativeSchemeSlugs": [
+    "sanjay-gandhi-niradhar",
+    "nhfdc-divyangjan-loan"
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "slug": "adip-assistive-devices",
+  "name": "ADIP Scheme (Aids & Assistive Devices)",
+  "localizedNames": {
+    "hi": "ADIP योजना (सहायता एवं सहायक उपकरण)",
+    "mr": "ADIP योजना (सहायक उपकरणे व साधने)"
+  },
+  "department": "Department of Empowerment of Persons with Disabilities (DEPwD)",
+  "level": "central",
+  "version": 1,
+  "lastVerifiedDate": "2026-12-27",
+  "benefitSummary": "Free (up to ₹22,500/mo income) or 50% subsidized (up to ₹30,000/mo) wheelchairs, hearing aids, prosthetics, and smart canes",
+  "applicationMode": "hybrid",
+  "officialPortalUrl": "https://adip.depwd.gov.in",
+  "deadline": {
+    "type": "rolling",
+    "label": "Camp-based and online year-round"
+  },
+  "tags": ["pwd", "assistive_devices", "benchmark_40", "cooldown_36m"],
+  "metadata": {
+    "isDemo": false,
+    "fullSubsidyMonthlyCapInr": 22500,
+    "halfSubsidyMonthlyCapInr": 30000,
+    "annualFullSubsidyCapInr": 270000,
+    "annualHalfSubsidyCapInr": 360000
+  },
+  "rules": {
+    "all": [
+      {
+        "id": "ADIP-ELIG-DISABILITY",
+        "fact": "disability_percentage",
+        "op": "gte",
+        "value": 40,
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "ADIP-2022-DISABILITY-UNVERIFIED",
+          "summary": "Applicant must have at least 40% benchmark disability certified by a competent authority.",
+          "sourceTitle": "DEPwD ADIP Revised Scheme Guidelines",
+          "sourceUrl": "https://adip.depwd.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Confirm exact clause ID in DEPwD ADIP 2022 revised guidelines PDF."
+        }
+      },
+      {
+        "id": "ADIP-ELIG-INCOME",
+        "fact": "annual_family_income_inr",
+        "op": "lte",
+        "value": 360000,
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "ADIP-2022-INCOME-UNVERIFIED",
+          "summary": "Monthly income ≤ ₹22,500 (₹2.7L/yr) receives 100% subsidy; ₹22,501–₹30,000/mo (₹3.6L/yr) receives 50% subsidy.",
+          "sourceTitle": "DEPwD ADIP Revised Scheme Guidelines",
+          "sourceUrl": "https://adip.depwd.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Verify current monthly income ceiling and whether revised after 2022."
+        }
+      },
+      {
+        "id": "ADIP-EXCL-COOLDOWN",
+        "fact": "months_since_last_aid_received",
+        "op": "gte",
+        "value": 36,
+        "kind": "exclusion",
+        "fixable": false,
+        "fixHint": "Wait until 36 months have elapsed since the last ADIP aid (or check exception for children under 12 / device replacement).",
+        "citation": {
+          "clauseId": "ADIP-2022-COOLDOWN-UNVERIFIED",
+          "summary": "Generally no duplicate aid of the same type within 3 years (36 months).",
+          "sourceTitle": "DEPwD ADIP Revised Scheme Guidelines",
+          "sourceUrl": "https://adip.depwd.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Confirm exact clause number and shorter cooldown exception for young children."
+        }
+      }
+    ]
+  },
+  "requiredDocuments": [
+    "udid_card",
+    "income_certificate",
+    "aadhaar_card"
+  ],
+  "alternativeSchemeSlugs": [
+    "nhfdc-divyangjan-loan",
+    "mh-pwd-bus-pass",
+    "sanjay-gandhi-niradhar"
+  ]
+}

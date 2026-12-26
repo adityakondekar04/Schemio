@@ -1,0 +1,63 @@
+{
+  "slug": "udid-card",
+  "name": "UDID Card (Swavlamban)",
+  "localizedNames": {
+    "hi": "यूडीआईडी कार्ड (स्वावलंबन)",
+    "mr": "यूडीआयडी कार्ड (स्वावलंबन)"
+  },
+  "department": "Department of Empowerment of Persons with Disabilities (DEPwD)",
+  "level": "central",
+  "version": 1,
+  "lastVerifiedDate": "2026-12-27",
+  "benefitSummary": "Universal national disability ID unlocking pensions, travel passes, scholarships, and assistive aids",
+  "applicationMode": "hybrid",
+  "officialPortalUrl": "https://www.swavlambancard.gov.in",
+  "deadline": {
+    "type": "rolling",
+    "label": "Open year-round"
+  },
+  "tags": ["pwd", "step_zero", "foundational_id"],
+  "metadata": {
+    "isDemo": false,
+    "note": "Step-0 prerequisite ID recommended before applying to disability pensions, MSRTC pass, or scholarships."
+  },
+  "rules": {
+    "all": [
+      {
+        "id": "UDID-ELIG-DISABILITY",
+        "fact": "has_disability",
+        "op": "is_true",
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "RPWD-2016-UNVERIFIED",
+          "summary": "Issued to persons with disabilities under the Swavlamban / RPwD framework.",
+          "sourceTitle": "DEPwD Swavlamban Portal",
+          "sourceUrl": "https://www.swavlambancard.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Confirm exact RPwD Act 2016 section reference against official gazette PDF."
+        }
+      },
+      {
+        "id": "UDID-PREREQ-AADHAAR",
+        "fact": "has_aadhaar",
+        "op": "is_true",
+        "kind": "prerequisite",
+        "fixable": true,
+        "fixHint": "Use Aadhaar or accepted identity/address proof on the Swavlamban portal.",
+        "citation": {
+          "clauseId": "SWAVLAMBAN-ID-PROOF-UNVERIFIED",
+          "summary": "Identity and address proof required during online UDID registration.",
+          "sourceTitle": "DEPwD Swavlamban Portal",
+          "sourceUrl": "https://www.swavlambancard.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Verify accepted alternative ID proofs in latest Swavlamban FAQ."
+        }
+      }
+    ]
+  },
+  "requiredDocuments": ["aadhaar_card", "disability_assessment"],
+  "alternativeSchemeSlugs": []
+}

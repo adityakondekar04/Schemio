@@ -1,0 +1,82 @@
+{
+  "slug": "demo-mh-pwd-skill-grant",
+  "name": "Maharashtra Divyang Digital Skill Grant (Demo)",
+  "localizedNames": {
+    "hi": "महाराष्ट्र दिव्यांग डिजिटल कौशल अनुदान (डेमो)",
+    "mr": "महाराष्ट्र दिव्यांग डिजिटल कौशल्य अनुदान (डेमो)"
+  },
+  "department": "Schemio Demo Scheme Registry (Not an Official Government Program)",
+  "level": "state",
+  "state": "Maharashtra",
+  "version": 1,
+  "lastVerifiedDate": "2026-12-27",
+  "benefitSummary": "DEMO ONLY — ₹10,000 digital skill training stipend used to demonstrate proactive WhatsApp scheme-launch alerts",
+  "applicationMode": "online_only",
+  "officialPortalUrl": "https://aaplesarkar.mahaonline.gov.in",
+  "deadline": {
+    "type": "rolling",
+    "label": "Demo launch trigger only"
+  },
+  "tags": ["demo", "demo-unpublished", "pwd", "maharashtra", "skills"],
+  "metadata": {
+    "isDemo": true,
+    "note": "Kept is_active=false at seed time. Published dynamically via /api/alerts/trigger during live demos; UI and WhatsApp must label this as Demo."
+  },
+  "rules": {
+    "all": [
+      {
+        "id": "DEMO-SKILL-STATE",
+        "fact": "state",
+        "op": "eq",
+        "value": "Maharashtra",
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "DEMO-SCHEME-NOT-REAL",
+          "summary": "Demo rule: Maharashtra resident.",
+          "sourceTitle": "Schemio Demo Fixture",
+          "sourceUrl": "https://aaplesarkar.mahaonline.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Synthetic demo scheme used strictly to showcase proactive WhatsApp notifications."
+        }
+      },
+      {
+        "id": "DEMO-SKILL-DISABILITY",
+        "fact": "disability_percentage",
+        "op": "gte",
+        "value": 40,
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "DEMO-SCHEME-NOT-REAL",
+          "summary": "Demo rule: 40%+ benchmark disability.",
+          "sourceTitle": "Schemio Demo Fixture",
+          "sourceUrl": "https://aaplesarkar.mahaonline.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Synthetic demo scheme used strictly to showcase proactive WhatsApp notifications."
+        }
+      },
+      {
+        "id": "DEMO-SKILL-AGE",
+        "fact": "age",
+        "op": "gte",
+        "value": 18,
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "DEMO-SCHEME-NOT-REAL",
+          "summary": "Demo rule: age 18 or older.",
+          "sourceTitle": "Schemio Demo Fixture",
+          "sourceUrl": "https://aaplesarkar.mahaonline.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Synthetic demo scheme used strictly to showcase proactive WhatsApp notifications."
+        }
+      }
+    ]
+  },
+  "requiredDocuments": ["udid_card", "aadhaar_bank_seeding"],
+  "alternativeSchemeSlugs": ["nhfdc-divyangjan-loan", "post-matric-pwd-scholarship"]
+}

@@ -178,6 +178,17 @@ export function DashboardWorkspace() {
   const saveAbortRef = useRef<AbortController | null>(null);
   const pendingPatchRef = useRef<Record<string, unknown>>({});
   const [savedIds, setSavedIds] = useState<string[]>([]);
+  const [registryMeta, setRegistryMeta] = useState<
+    Record<
+      string,
+      {
+        version: number;
+        lastVerifiedDate: string;
+        predicateCount: number;
+        unverifiedCitationCount: number;
+      }
+    >
+  >({});
   const [navSection, setNavSection] = useState<NavSection>("all");
   const [chipFilter, setChipFilter] = useState<ChipFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -284,7 +295,46 @@ export function DashboardWorkspace() {
       }
     }
 
+    async function fetchRegistryMeta() {
+      try {
+        const res = await fetch("/api/schemes", {
+          method: "GET",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!res.ok) return;
+        const json = (await res.json().catch(() => null)) as
+          | {
+              ok: true;
+              data: {
+                schemes?: {
+                  slug: string;
+                  version: number;
+                  lastVerifiedDate: string;
+                  predicateCount: number;
+                  unverifiedCitationCount: number;
+                }[];
+              };
+            }
+          | null;
+        if (!json?.ok || !Array.isArray(json.data.schemes)) return;
+        const next: typeof registryMeta = {};
+        for (const s of json.data.schemes) {
+          next[s.slug] = {
+            version: s.version,
+            lastVerifiedDate: s.lastVerifiedDate,
+            predicateCount: s.predicateCount,
+            unverifiedCitationCount: s.unverifiedCitationCount,
+          };
+        }
+        setRegistryMeta(next);
+      } catch {
+        // Non-blocking enrichment; static fallback metadata remains visible
+      }
+    }
+
     fetchProfile();
+    fetchRegistryMeta();
 
     try {
       const raw = window.localStorage.getItem(BOOKMARKS_KEY);
@@ -1154,9 +1204,25 @@ export function DashboardWorkspace() {
             </div>
 
             <div className="mt-6 border-t border-[var(--color-border-subtle)] pt-4">
-              <p className="mb-3 text-[0.75rem] text-[var(--color-text-secondary)]">
-                Verified {selectedScheme.lastVerified} · Official portal
-              </p>
+              {(() => {
+                const meta = registryMeta[selectedScheme.slug];
+                if (!meta) {
+                  return (
+                    <p className="mb-3 text-[0.75rem] text-[var(--color-text-secondary)]">
+                      Verified {selectedScheme.lastVerified} · Official portal
+                    </p>
+                  );
+                }
+                return (
+                  <p className="mb-3 text-[0.75rem] text-[var(--color-text-secondary)]">
+                    Registry v{meta.version} · Checked {meta.lastVerifiedDate} ·{" "}
+                    {meta.predicateCount} rules
+                    {meta.unverifiedCitationCount > 0
+                      ? ` (${meta.unverifiedCitationCount} clause ref pending PDF review)`
+                      : ""}
+                  </p>
+                );
+              })()}
               <a
                 href={selectedScheme.officialUrl}
                 target="_blank"

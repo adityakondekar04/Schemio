@@ -1,0 +1,107 @@
+{
+  "slug": "sanjay-gandhi-niradhar",
+  "name": "Sanjay Gandhi Niradhar Anudan Yojana",
+  "localizedNames": {
+    "hi": "संजय गांधी निराधार अनुदान योजना",
+    "mr": "संजय गांधी निराधार अनुदान योजना"
+  },
+  "department": "Social Justice & Special Assistance Department, Government of Maharashtra",
+  "level": "state",
+  "state": "Maharashtra",
+  "version": 1,
+  "lastVerifiedDate": "2026-12-27",
+  "benefitSummary": "₹1,500/month state pension for eligible Maharashtra residents with 40%+ disability and low income",
+  "applicationMode": "hybrid",
+  "officialPortalUrl": "https://aaplesarkar.mahaonline.gov.in",
+  "deadline": {
+    "type": "rolling",
+    "label": "Open year-round"
+  },
+  "tags": ["pwd", "pension", "maharashtra", "benchmark_40"],
+  "metadata": {
+    "isDemo": false,
+    "benefitAmountSummary": "₹1,500 / month DBT"
+  },
+  "rules": {
+    "all": [
+      {
+        "id": "SGN-ELIG-STATE",
+        "fact": "state",
+        "op": "eq",
+        "value": "Maharashtra",
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "MH-SGN-RESIDENCE-UNVERIFIED",
+          "summary": "Applicant must be a resident/domicile of Maharashtra.",
+          "sourceTitle": "Aaple Sarkar — Social Justice Dept, Maharashtra",
+          "sourceUrl": "https://aaplesarkar.mahaonline.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Confirm exact GR number and domicile duration requirement."
+        }
+      },
+      {
+        "id": "SGN-ELIG-DISABILITY",
+        "fact": "disability_percentage",
+        "op": "gte",
+        "value": 40,
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "MH-SGN-DISABILITY-UNVERIFIED",
+          "summary": "Applicant must have benchmark disability of 40% or more.",
+          "sourceTitle": "Aaple Sarkar — Social Justice Dept, Maharashtra",
+          "sourceUrl": "https://aaplesarkar.mahaonline.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Confirm exact GR clause reference."
+        }
+      },
+      {
+        "id": "SGN-ELIG-INCOME",
+        "fact": "annual_family_income_inr",
+        "op": "lte",
+        "value": 50000,
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "MH-SGN-INCOME-UNVERIFIED",
+          "summary": "Annual family income must not exceed ₹50,000 (or as revised by latest GR).",
+          "sourceTitle": "Aaple Sarkar — Social Justice Dept, Maharashtra",
+          "sourceUrl": "https://aaplesarkar.mahaonline.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Confirm whether latest Maharashtra GR updated the ₹50,000 ceiling."
+        }
+      },
+      {
+        "id": "SGN-EXCL-OTHER-PENSION",
+        "fact": "receiving_other_state_pension",
+        "op": "is_false",
+        "kind": "exclusion",
+        "fixable": false,
+        "citation": {
+          "clauseId": "MH-SGN-NO-DUPLICATE-PENSION-UNVERIFIED",
+          "summary": "Applicant must not already receive another overlapping state monthly pension.",
+          "sourceTitle": "Aaple Sarkar — Social Justice Dept, Maharashtra",
+          "sourceUrl": "https://aaplesarkar.mahaonline.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Verify exact exclusion clause and allowed stackings on official GR."
+        }
+      }
+    ]
+  },
+  "requiredDocuments": [
+    "udid_card",
+    "aadhaar_bank_seeding",
+    "income_certificate",
+    "domicile_certificate"
+  ],
+  "alternativeSchemeSlugs": [
+    "adip-assistive-devices",
+    "nhfdc-divyangjan-loan",
+    "mh-pwd-bus-pass"
+  ]
+}
