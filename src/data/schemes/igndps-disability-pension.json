@@ -1,0 +1,107 @@
+{
+  "slug": "igndps-disability-pension",
+  "name": "Indira Gandhi National Disability Pension Scheme (IGNDPS)",
+  "localizedNames": {
+    "hi": "इंदिरा गांधी राष्ट्रीय दिव्यांग पेंशन योजना (IGNDPS)",
+    "mr": "इंदिरा गांधी राष्ट्रीय अपंगत्व निवृत्तीवेतन योजना (IGNDPS)"
+  },
+  "department": "Ministry of Rural Development (NSAP)",
+  "level": "central",
+  "version": 1,
+  "lastVerifiedDate": "2026-12-27",
+  "benefitSummary": "Central monthly DBT pension for BPL adults aged 18–79 with severe (80%+) or multiple disabilities",
+  "applicationMode": "hybrid",
+  "officialPortalUrl": "https://nsap.nic.in",
+  "deadline": {
+    "type": "rolling",
+    "label": "Open year-round"
+  },
+  "tags": ["pwd", "pension", "severe_80", "bpl"],
+  "metadata": {
+    "isDemo": false,
+    "benefitAmountSummary": "Central contribution + optional state top-up"
+  },
+  "rules": {
+    "all": [
+      {
+        "id": "IGNDPS-ELIG-DISABILITY",
+        "fact": "disability_percentage",
+        "op": "gte",
+        "value": 80,
+        "kind": "eligibility",
+        "fixable": false,
+        "fixHint": "If disability is 40–79%, check Sanjay Gandhi Niradhar, ADIP, or MSRTC Divyang Pass instead.",
+        "citation": {
+          "clauseId": "NSAP-IGNDPS-DISABILITY-UNVERIFIED",
+          "summary": "Requires severe disability of 80% or above (or multiple disabilities at 40%+ each).",
+          "sourceTitle": "NSAP Guidelines, Ministry of Rural Development",
+          "sourceUrl": "https://nsap.nic.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Exact clause number and multiple-disability sub-rule to be confirmed on official NSAP PDF."
+        }
+      },
+      {
+        "id": "IGNDPS-ELIG-AGE-MIN",
+        "fact": "age",
+        "op": "gte",
+        "value": 18,
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "NSAP-IGNDPS-AGE-MIN-UNVERIFIED",
+          "summary": "Applicant must be at least 18 years old.",
+          "sourceTitle": "NSAP Guidelines, Ministry of Rural Development",
+          "sourceUrl": "https://nsap.nic.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Verify exact clause number against NSAP handbook."
+        }
+      },
+      {
+        "id": "IGNDPS-ELIG-AGE-MAX",
+        "fact": "age",
+        "op": "lte",
+        "value": 79,
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "NSAP-IGNDPS-AGE-MAX-UNVERIFIED",
+          "summary": "Applicant must be 79 years or younger (80+ transitions to old-age pension).",
+          "sourceTitle": "NSAP Guidelines, Ministry of Rural Development",
+          "sourceUrl": "https://nsap.nic.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Verify exact clause number against NSAP handbook."
+        }
+      },
+      {
+        "id": "IGNDPS-ELIG-BPL",
+        "fact": "is_bpl",
+        "op": "is_true",
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "NSAP-IGNDPS-BPL-UNVERIFIED",
+          "summary": "Applicant must belong to a Below Poverty Line (BPL) household as notified by the state.",
+          "sourceTitle": "NSAP Guidelines, Ministry of Rural Development",
+          "sourceUrl": "https://nsap.nic.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Verify exact BPL criterion reference in NSAP guidelines."
+        }
+      }
+    ]
+  },
+  "requiredDocuments": [
+    "udid_card",
+    "disability_certificate",
+    "ration_card",
+    "aadhaar_bank_seeding"
+  ],
+  "alternativeSchemeSlugs": [
+    "sanjay-gandhi-niradhar",
+    "adip-assistive-devices",
+    "nhfdc-divyangjan-loan"
+  ]
+}

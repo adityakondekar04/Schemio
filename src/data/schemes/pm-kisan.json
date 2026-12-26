@@ -1,0 +1,95 @@
+{
+  "slug": "pm-kisan",
+  "name": "PM-KISAN Samman Nidhi",
+  "localizedNames": {
+    "hi": "पीएम-किसान सम्मान निधि",
+    "mr": "पीएम-किसान सन्मान निधी"
+  },
+  "department": "Ministry of Agriculture & Farmers Welfare",
+  "level": "central",
+  "version": 1,
+  "lastVerifiedDate": "2026-12-27",
+  "benefitSummary": "₹6,000/year paid in three ₹2,000 DBT installments to eligible landholding farmer families",
+  "applicationMode": "online_only",
+  "officialPortalUrl": "https://pmkisan.gov.in",
+  "deadline": {
+    "type": "rolling",
+    "label": "Open year-round with e-KYC"
+  },
+  "tags": ["farmer", "dbt", "landholding"],
+  "metadata": {
+    "isDemo": false,
+    "benefitAmountSummary": "₹6,000 / year (3 × ₹2,000)"
+  },
+  "rules": {
+    "all": [
+      {
+        "id": "PMK-ELIG-LAND",
+        "fact": "owns_agricultural_land",
+        "op": "is_true",
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "PMKISAN-LAND-UNVERIFIED",
+          "summary": "Farmer family must hold cultivable agricultural land in official land records.",
+          "sourceTitle": "PM-KISAN Operational Guidelines",
+          "sourceUrl": "https://pmkisan.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Confirm exact clause ID and institutional landholder exclusion text."
+        }
+      },
+      {
+        "id": "PMK-EXCL-TAX",
+        "fact": "is_income_tax_payer",
+        "op": "is_false",
+        "kind": "exclusion",
+        "fixable": false,
+        "citation": {
+          "clauseId": "PMKISAN-TAX-EXCL-UNVERIFIED",
+          "summary": "Persons who paid income tax in the last assessment year are excluded.",
+          "sourceTitle": "PM-KISAN Operational Guidelines",
+          "sourceUrl": "https://pmkisan.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Verify exact exclusion clause letter on PM-KISAN PDF."
+        }
+      },
+      {
+        "id": "PMK-EXCL-GOVT-EMP",
+        "fact": "has_govt_employee_in_family",
+        "op": "is_false",
+        "kind": "exclusion",
+        "fixable": false,
+        "citation": {
+          "clauseId": "PMKISAN-GOVT-EMP-EXCL-UNVERIFIED",
+          "summary": "Serving or retired regular government employees (excluding Class IV/Multi-Tasking Staff exceptions) are excluded.",
+          "sourceTitle": "PM-KISAN Operational Guidelines",
+          "sourceUrl": "https://pmkisan.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Confirm Class IV / MTS exception wording and exact clause reference."
+        }
+      },
+      {
+        "id": "PMK-PREREQ-DBT",
+        "fact": "has_aadhaar_bank_seeded",
+        "op": "is_true",
+        "kind": "prerequisite",
+        "fixable": true,
+        "fixHint": "Enable Aadhaar–Bank DBT seeding via your bank branch, NetBanking, or NPCI mapper (~5 days).",
+        "citation": {
+          "clauseId": "PMKISAN-DBT-EKYC-UNVERIFIED",
+          "summary": "Mandatory e-KYC and Aadhaar-seeded bank account required for installment disbursement.",
+          "sourceTitle": "PM-KISAN Operational Guidelines",
+          "sourceUrl": "https://pmkisan.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Confirm exact e-KYC circular date and wording."
+        }
+      }
+    ]
+  },
+  "requiredDocuments": ["aadhaar_bank_seeding", "land_record_7_12"],
+  "alternativeSchemeSlugs": ["majhi-ladki-bahin", "sanjay-gandhi-niradhar"]
+}

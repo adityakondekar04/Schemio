@@ -1,0 +1,91 @@
+{
+  "slug": "post-matric-pwd-scholarship",
+  "name": "Post-Matric Scholarship for Students with Disabilities",
+  "localizedNames": {
+    "hi": "दिव्यांग छात्रों के लिए पोस्ट-मैट्रिक छात्रवृत्ति",
+    "mr": "अपंग विद्यार्थ्यांसाठी मॅट्रिकोत्तर शिष्यवृत्ती"
+  },
+  "department": "DEPwD — National Scholarship Portal (NSP)",
+  "level": "central",
+  "version": 1,
+  "lastVerifiedDate": "2026-12-27",
+  "benefitSummary": "Tuition fee reimbursement plus monthly maintenance allowance via NSP DBT",
+  "applicationMode": "online_only",
+  "officialPortalUrl": "https://scholarships.gov.in",
+  "deadline": {
+    "type": "fixed",
+    "date": "2027-01-10",
+    "label": "NSP annual cycle deadline (verify current cycle date)"
+  },
+  "tags": ["pwd", "student", "scholarship", "fixed_deadline", "benchmark_40"],
+  "metadata": {
+    "isDemo": false,
+    "note": "Fixed deadline configured 14 days from seed date to demonstrate Income Certificate timeline risk warnings."
+  },
+  "rules": {
+    "all": [
+      {
+        "id": "PMS-PWD-OCCUPATION",
+        "fact": "occupation",
+        "op": "eq",
+        "value": "student",
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "NSP-PMS-PWD-STUDENT-UNVERIFIED",
+          "summary": "Applicant must be enrolled as a post-matric student in a recognized institution.",
+          "sourceTitle": "National Scholarship Portal — DEPwD Guidelines",
+          "sourceUrl": "https://scholarships.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Confirm exact NSP guideline section and recognized course list."
+        }
+      },
+      {
+        "id": "PMS-PWD-DISABILITY",
+        "fact": "disability_percentage",
+        "op": "gte",
+        "value": 40,
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "NSP-PMS-PWD-DISABILITY-UNVERIFIED",
+          "summary": "Applicant must have benchmark disability of 40% or more.",
+          "sourceTitle": "National Scholarship Portal — DEPwD Guidelines",
+          "sourceUrl": "https://scholarships.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Confirm exact clause ID against current NSP scheme document."
+        }
+      },
+      {
+        "id": "PMS-PWD-INCOME",
+        "fact": "annual_family_income_inr",
+        "op": "lte",
+        "value": 250000,
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "NSP-PMS-PWD-INCOME-UNVERIFIED",
+          "summary": "Parental/family annual income must not exceed ₹2,50,000.",
+          "sourceTitle": "National Scholarship Portal — DEPwD Guidelines",
+          "sourceUrl": "https://scholarships.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Verify exact annual income cap in latest NSP guidelines."
+        }
+      }
+    ]
+  },
+  "requiredDocuments": [
+    "udid_card",
+    "aadhaar_bank_seeding",
+    "income_certificate",
+    "bonafide_certificate"
+  ],
+  "alternativeSchemeSlugs": [
+    "sanjay-gandhi-niradhar",
+    "mh-pwd-bus-pass",
+    "adip-assistive-devices"
+  ]
+}

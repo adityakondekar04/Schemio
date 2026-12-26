@@ -1,0 +1,82 @@
+{
+  "slug": "mh-pwd-bus-pass",
+  "name": "Maharashtra MSRTC Divyang Concessional Bus Pass",
+  "localizedNames": {
+    "hi": "महाराष्ट्र MSRTC दिव्यांग रियायती बस पास",
+    "mr": "महाराष्ट्र MSRTC दिव्यांग सवलत बस पास"
+  },
+  "department": "Maharashtra State Road Transport Corporation (MSRTC)",
+  "level": "state",
+  "state": "Maharashtra",
+  "version": 1,
+  "lastVerifiedDate": "2026-12-27",
+  "benefitSummary": "Free/concessional ST bus travel across Maharashtra for 40%+ PwDs, with companion pass support for severe cases",
+  "applicationMode": "hybrid",
+  "officialPortalUrl": "https://msrtc.maharashtra.gov.in",
+  "deadline": {
+    "type": "rolling",
+    "label": "Open year-round at MSRTC depots"
+  },
+  "tags": ["pwd", "maharashtra", "transport", "benchmark_40"],
+  "metadata": {
+    "isDemo": false,
+    "companionPassNote": "Companion concession applies to severe disability thresholds per MSRTC circular."
+  },
+  "rules": {
+    "all": [
+      {
+        "id": "MSRTC-ELIG-STATE",
+        "fact": "state",
+        "op": "eq",
+        "value": "Maharashtra",
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "MSRTC-DIVYANG-STATE-UNVERIFIED",
+          "summary": "Pass is issued for Maharashtra residents traveling on MSRTC routes.",
+          "sourceTitle": "MSRTC Divyang Concession Portal",
+          "sourceUrl": "https://msrtc.maharashtra.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Verify circular number and exact concession % slabs."
+        }
+      },
+      {
+        "id": "MSRTC-ELIG-DISABILITY",
+        "fact": "disability_percentage",
+        "op": "gte",
+        "value": 40,
+        "kind": "eligibility",
+        "fixable": false,
+        "citation": {
+          "clauseId": "MSRTC-DIVYANG-PERCENT-UNVERIFIED",
+          "summary": "Minimum 40% benchmark disability required for PwD ST bus concession.",
+          "sourceTitle": "MSRTC Divyang Concession Portal",
+          "sourceUrl": "https://msrtc.maharashtra.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Verify companion pass threshold (65%/severe) on latest MSRTC circular."
+        }
+      },
+      {
+        "id": "MSRTC-PREREQ-UDID",
+        "fact": "has_udid_card",
+        "op": "is_true",
+        "kind": "prerequisite",
+        "fixable": true,
+        "fixHint": "Apply for a UDID Card on swavlambancard.gov.in first (~21 days).",
+        "citation": {
+          "clauseId": "MSRTC-DIVYANG-UDID-UNVERIFIED",
+          "summary": "Valid UDID Card required for MSRTC smart pass issuance/verification.",
+          "sourceTitle": "MSRTC Divyang Concession Portal",
+          "sourceUrl": "https://msrtc.maharashtra.gov.in",
+          "verifiedDate": "2026-12-27",
+          "unverified": true,
+          "note": "Confirm current transition deadline for mandatory UDID vs legacy certificates."
+        }
+      }
+    ]
+  },
+  "requiredDocuments": ["udid_card", "aadhaar_card"],
+  "alternativeSchemeSlugs": ["udid-card", "sanjay-gandhi-niradhar"]
+}
