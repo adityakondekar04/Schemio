@@ -486,6 +486,245 @@ export const DICTIONARY = {
     hi: "डैशबोर्ड खोलें",
     mr: "डॅशबोर्ड उघडा",
   },
+
+  // HITL Pre-Flight Review Gate (Shift 07)
+  "review.heading": {
+    en: "Check these details before we build your plan",
+    hi: "कार्ययोजना बनाने से पहले इन विवरणों की जाँच करें",
+    mr: "कृती आराखडा तयार करण्यापूर्वी या तपशिलांची खात्री करा",
+  },
+  "review.subheading": {
+    en: "Eligibility and document steps are calculated deterministically from these exact facts. Edit anything inaccurate before approving.",
+    hi: "पात्रता और दस्तावेज़ चरण इन्हीं तथ्यों से सटीक नियमों द्वारा निकाले जाते हैं। स्वीकृति से पहले कुछ गलत हो तो बदल दें।",
+    mr: "पात्रता आणि कागदपत्रांचे टप्पे या अचूक माहितीवरून नियमांद्वारे ठरवले जातात. मंजुरीपूर्वी काही चूक असल्यास बदला.",
+  },
+  "review.loading": {
+    en: "Loading your session details…",
+    hi: "आपके विवरण लोड हो रहे हैं…",
+    mr: "तुमचे तपशील लोड होत आहेत…",
+  },
+  "review.missingSession": {
+    en: "No active Co-Pilot check found. Start a quick check first so we can review your details.",
+    hi: "कोई सक्रिय सह-सलाहकार सत्र नहीं मिला। कृपया पहले नई जाँच शुरू करें।",
+    mr: "कोणतीही सक्रिय तपासणी सापडली नाही. कृपया आधी सह-सल्लागारात नवीन तपासणी सुरू करा.",
+  },
+  "review.colDetail": {
+    en: "Detail",
+    hi: "विवरण",
+    mr: "तपशील",
+  },
+  "review.colValue": {
+    en: "Value",
+    hi: "मान",
+    mr: "माहिती",
+  },
+  "review.colSource": {
+    en: "Source",
+    hi: "स्रोत",
+    mr: "स्रोत",
+  },
+  "review.colStatus": {
+    en: "Check",
+    hi: "पुष्टि",
+    mr: "खात्री",
+  },
+  "review.doubleCheck": {
+    en: "Please double-check",
+    hi: "कृपया दोबारा जाँचें",
+    mr: "कृपया पुन्हा तपासा",
+  },
+  "review.confirmedBadge": {
+    en: "Confirmed",
+    hi: "पुष्ट",
+    mr: "खात्रीशीर",
+  },
+  "review.confirmRow": {
+    en: "Confirm",
+    hi: "पुष्टि करें",
+    mr: "खात्री करा",
+  },
+  "review.checkboxLabel": {
+    en: "I confirm these details are accurate.",
+    hi: "मैं पुष्टि करता/करती हूँ कि ये विवरण सही हैं।",
+    mr: "मी खात्री देतो/देते की हे तपशील अचूक आहेत.",
+  },
+  "review.checkboxRequired": {
+    en: "Please check the confirmation box before building your action plan.",
+    hi: "कार्ययोजना बनाने से पहले कृपया पुष्टि बॉक्स पर टिक करें।",
+    mr: "कृती आराखडा तयार करण्यापूर्वी कृपया खात्रीच्या चौकटीत खूण करा.",
+  },
+  "review.approveCta": {
+    en: "Approve & build plan",
+    hi: "स्वीकार करें और योजना बनाएँ",
+    mr: "मंजूर करा आणि आराखडा बनवा",
+  },
+  "review.approving": {
+    en: "Building your plan…",
+    hi: "कार्ययोजना बन रही है…",
+    mr: "कृती आराखडा तयार होत आहे…",
+  },
+  "review.eligibilityUpdated": {
+    en: "Eligibility updated: {count} eligible",
+    hi: "पात्रता अपडेट हुई: {count} पात्र",
+    mr: "पात्रता अद्ययावत झाली: {count} पात्र",
+  },
+  "review.summaryEligible": {
+    en: "{count} eligible",
+    hi: "{count} पात्र",
+    mr: "{count} पात्र",
+  },
+  "review.summaryNeedsInfo": {
+    en: "{count} to verify",
+    hi: "{count} जाँच बाकी",
+    mr: "{count} तपासणे बाकी",
+  },
+  "review.summaryIneligible": {
+    en: "{count} not eligible",
+    hi: "{count} अपात्र",
+    mr: "{count} अपात्र",
+  },
+  "review.startOver": {
+    en: "Start over",
+    hi: "फिर से शुरू करें",
+    mr: "पुन्हा सुरू करा",
+  },
+  "review.startOverTitle": {
+    en: "Start a new check?",
+    hi: "नई जाँच शुरू करें?",
+    mr: "नवीन तपासणी सुरू करायची?",
+  },
+  "review.startOverBody": {
+    en: "This will clear your current draft session on this device and return you to Co-Pilot.",
+    hi: "इससे इस डिवाइस पर आपका वर्तमान ड्राफ्ट सत्र हट जाएगा और आप सह-सलाहकार पर लौट जाएँगे।",
+    mr: "यामुळे या उपकरणावरील सध्याचे सत्र साफ होईल आणि तुम्ही सह-सल्लागाराकडे परत जाल.",
+  },
+  "review.cancel": {
+    en: "Cancel",
+    hi: "रद्द करें",
+    mr: "रद्द करा",
+  },
+
+  // Shareable Action Plan & Print View (Shift 07)
+  "plan.heading": {
+    en: "Your verified action plan",
+    hi: "आपकी सत्यापित कार्ययोजना",
+    mr: "तुमचा पडताळलेला कृती आराखडा",
+  },
+  "plan.approvedOn": {
+    en: "Approved {date}",
+    hi: "स्वीकृत {date}",
+    mr: "मंजूर {date}",
+  },
+  "plan.rulesVerified": {
+    en: "Rules verified {date}",
+    hi: "नियम सत्यापित {date}",
+    mr: "नियम पडताळणी {date}",
+  },
+  "plan.printCta": {
+    en: "Print or save as PDF",
+    hi: "प्रिंट करें या PDF सहेजें",
+    mr: "प्रिंट करा किंवा PDF सेव्ह करा",
+  },
+  "plan.tripOnline": {
+    en: "{count} step(s) 100% Online",
+    hi: "{count} चरण 100% ऑनलाइन",
+    mr: "{count} टप्पे 100% ऑनलाइन",
+  },
+  "plan.tripVisits": {
+    en: "{count} Visit(s) Needed",
+    hi: "{count} बार कार्यालय/अस्पताल जाना होगा",
+    mr: "{count} भेट आवश्यक",
+  },
+  "plan.deadlineAtRiskTitle": {
+    en: "Deadline at risk — start today",
+    hi: "अंतिम तिथि का जोखिम — आज ही शुरू करें",
+    mr: "अंतिम मुदतीचा धोका — आजच सुरू करा",
+  },
+  "plan.deadlineAtRiskBody": {
+    en: "Required prerequisites take about {criticalDays} days, while the deadline is in {daysLeft} days ({date}).",
+    hi: "आवश्यक दस्तावेज़ों में लगभग {criticalDays} दिन लगेंगे, जबकि अंतिम तिथि {daysLeft} दिन बाद ({date}) है।",
+    mr: "आवश्यक कागदपत्रांना सुमारे {criticalDays} दिवस लागतात, तर अंतिम मुदत {daysLeft} दिवसांत ({date}) आहे.",
+  },
+  "plan.deadlineOk": {
+    en: "Deadline: {date} ({daysLeft} days left)",
+    hi: "अंतिम तिथि: {date} ({daysLeft} दिन शेष)",
+    mr: "अंतिम मुदत: {date} ({daysLeft} दिवस बाकी)",
+  },
+  "plan.whyQualify": {
+    en: "Why you qualify",
+    hi: "आप क्यों पात्र हैं",
+    mr: "तुम्ही का पात्र आहात",
+  },
+  "plan.checklistHeading": {
+    en: "Ordered document checklist",
+    hi: "क्रमबद्ध दस्तावेज़ सूची",
+    mr: "क्रमबद्ध कागदपत्र यादी",
+  },
+  "plan.stepZeroBadge": {
+    en: "Do this first",
+    hi: "यह पहले करें",
+    mr: "हे आधी करा",
+  },
+  "plan.alreadyHave": {
+    en: "Already have",
+    hi: "पहले से उपलब्ध",
+    mr: "आधीपासून आहे",
+  },
+  "plan.savedOnDevice": {
+    en: "Checkmarks saved on this device",
+    hi: "टिक इस डिवाइस पर सहेजे जाते हैं",
+    mr: "खुणा या उपकरणावर सेव्ह केल्या जातात",
+  },
+  "plan.startBy": {
+    en: "Start by {date}",
+    hi: "{date} तक शुरू करें",
+    mr: "{date} पर्यंत सुरू करा",
+  },
+  "plan.daysEstimate": {
+    en: "~{days} days",
+    hi: "~{days} दिन",
+    mr: "~{days} दिवस",
+  },
+  "plan.stillToVerifyHeading": {
+    en: "Still to verify",
+    hi: "अभी जाँचना बाकी है",
+    mr: "अद्याप तपासायचे बाकी",
+  },
+  "plan.stillToVerifySubtitle": {
+    en: "Answer these remaining questions in Co-Pilot to unlock final verdicts for the schemes below.",
+    hi: "नीचे दी गई योजनाओं की अंतिम पात्रता जानने के लिए सह-सलाहकार में शेष प्रश्नों के उत्तर दें।",
+    mr: "खालील योजनांचा अंतिम निर्णय मिळवण्यासाठी सह-सल्लागारात उरलेल्या प्रश्नांची उत्तरे द्या.",
+  },
+  "plan.noEligibleYet": {
+    en: "No schemes are marked fully eligible yet based on the approved facts. Review the 'Still to verify' section below or return to Co-Pilot.",
+    hi: "स्वीकृत तथ्यों के आधार पर अभी कोई योजना पूरी तरह पात्र नहीं है। नीचे 'अभी जाँचना बाकी है' अनुभाग देखें या सह-सलाहकार पर लौटें।",
+    mr: "मंजूर केलेल्या माहितीवरून सध्या कोणतीही योजना पूर्ण पात्र नाही. खालील 'अद्याप तपासायचे बाकी' विभाग पहा किंवा सह-सल्लागाराकडे परत जा.",
+  },
+  "plan.auditTitle": {
+    en: "Deterministic audit record",
+    hi: "नियम-आधारित ऑडिट रिकॉर्ड",
+    mr: "नियम-आधारित ऑडिट नोंद",
+  },
+  "plan.auditDisclaimer": {
+    en: "Eligibility is computed by deterministic rules, not by AI.",
+    hi: "पात्रता कृत्रिम बुद्धिमत्ता (AI) से नहीं, बल्कि निश्चित सरकारी नियमों से तय होती है।",
+    mr: "पात्रता AI ने नव्हे, तर निश्चित नियमांनुसार ठरवली जाते.",
+  },
+  "plan.alertsCta": {
+    en: "Get WhatsApp alerts for new schemes",
+    hi: "नई योजनाओं के लिए WhatsApp अलर्ट पाएँ",
+    mr: "नवीन योजनांसाठी WhatsApp अलर्ट मिळवा",
+  },
+  "plan.notFoundTitle": {
+    en: "Action plan not found",
+    hi: "कार्ययोजना नहीं मिली",
+    mr: "कृती आराखडा सापडला नाही",
+  },
+  "plan.notFoundBody": {
+    en: "This plan link may be invalid, expired, or removed. Start a new check in Co-Pilot to generate a fresh verified checklist.",
+    hi: "यह लिंक अमान्य या समाप्त हो सकता है। नई सत्यापित सूची बनाने के लिए सह-सलाहकार में फिर से जाँच शुरू करें।",
+    mr: "ही लिंक चुकीची किंवा कालबाह्य असू शकते. नवीन आराखडा तयार करण्यासाठी सह-सल्लागारात पुन्हा तपासणी सुरू करा.",
+  },
 } as const satisfies Record<string, TranslationEntry>;
 
 export type TranslationKey = keyof typeof DICTIONARY;
