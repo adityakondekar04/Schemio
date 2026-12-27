@@ -24,7 +24,7 @@ export default async function VerifiedPlanPage({
     notFound();
   }
 
-  const alertsEnabled = process.env.NEXT_PUBLIC_ALERTS_ENABLED === "true";
+  const alertsEnabled = process.env.NEXT_PUBLIC_ALERTS_ENABLED !== "false";
 
   return (
     <PlanDocumentView

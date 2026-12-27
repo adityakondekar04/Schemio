@@ -59,7 +59,7 @@ import {
 import { PersonalizedSelect, type SelectOption } from "./PersonalizedSelect";
 import { SchemioLogo } from "./SchemioLogo";
 
-type NavSection = "all" | "eligible" | "saved" | "alerts";
+type NavSection = "all" | "eligible" | "saved";
 type ChipFilter =
   | "all"
   | "Central"
@@ -239,8 +239,6 @@ export function DashboardWorkspace() {
   const [sortMode, setSortMode] = useState<SortMode>("match");
   const [selectedScheme, setSelectedScheme] =
     useState<SchemeRuleDocument | null>(null);
-  const [alertPhone, setAlertPhone] = useState("");
-  const [alertSaved, setAlertSaved] = useState(false);
   const [announcement, setAnnouncement] = useState("");
 
   const [themePref, setThemePref] = useState<ThemePreference>("system");
@@ -727,22 +725,16 @@ export function DashboardWorkspace() {
             <span>Open in Co-Pilot</span>
           </Link>
 
-          <button
-            type="button"
-            aria-current={navSection === "alerts" ? "page" : undefined}
+          <Link
+            href="/alerts"
             onClick={() => {
-              setNavSection("alerts");
               if (inDrawer) mobileDrawerRef.current?.close();
             }}
-            className={`schemio-btn flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 text-[0.875rem] ${
-              navSection === "alerts"
-                ? "bg-[var(--color-bg-auth-pill)] font-semibold text-[var(--color-text-heading)]"
-                : "font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
-            }`}
+            className="schemio-btn flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 text-[0.875rem] font-medium text-[var(--color-text-secondary)] no-underline hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
           >
             <Bell className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>WhatsApp alerts</span>
-          </button>
+          </Link>
         </nav>
       </div>
 
@@ -885,76 +877,7 @@ export function DashboardWorkspace() {
 
         {/* Main Schemes Workspace */}
         <main id="main-content" className="flex min-w-0 flex-col gap-4">
-          {navSection === "alerts" ? (
-            <section
-              aria-labelledby="alerts-heading"
-              className="mx-auto my-auto w-full max-w-[480px] rounded-[24px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-card)] p-6 shadow-[var(--shadow-dash-surface)]"
-            >
-              <div className="flex items-center gap-2.5 text-[var(--color-accent-solid)]">
-                <Bell className="h-5 w-5" strokeWidth={1.85} aria-hidden="true" />
-                <h1
-                  id="alerts-heading"
-                  className="text-[1.125rem] font-semibold tracking-[-0.02em] text-[var(--color-text-heading)]"
-                >
-                  WhatsApp alerts
-                </h1>
-              </div>
-              <p className="mt-2 text-[0.875rem] leading-[1.5] text-[var(--color-text-secondary)]">
-                Get notified with exact rule citations whenever a new eligible
-                scheme launches for your profile.
-              </p>
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!alertPhone.trim()) return;
-                  setAlertSaved(true);
-                  setAnnouncement("WhatsApp alert preview enabled.");
-                }}
-                className="mt-5 space-y-3"
-              >
-                <label
-                  htmlFor="alert-phone"
-                  className="block text-[0.8125rem] font-semibold text-[var(--color-text-heading)]"
-                >
-                  WhatsApp number
-                </label>
-                <input
-                  id="alert-phone"
-                  type="tel"
-                  inputMode="tel"
-                  value={alertPhone}
-                  onChange={(e) => {
-                    setAlertPhone(e.target.value);
-                    if (alertSaved) setAlertSaved(false);
-                  }}
-                  placeholder="+91 98765 43210"
-                  className="auth-input h-11 w-full rounded-full px-4 text-[1rem]"
-                />
-                <button
-                  type="submit"
-                  className="schemio-btn schemio-btn-primary h-11 w-full cursor-pointer rounded-full bg-[var(--color-accent-solid)] text-[0.875rem] font-medium text-[var(--color-text-on-accent)]"
-                >
-                  {alertSaved ? "Preview alert saved" : "Enable alerts (preview)"}
-                </button>
-              </form>
-
-              {alertSaved && (
-                <p className="mt-3 rounded-xl bg-[var(--color-badge-eligible-bg)] px-3.5 py-2 text-[0.8125rem] font-medium text-[var(--color-badge-eligible-text)]">
-                  Twilio WhatsApp webhook integration will connect here.
-                </p>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setNavSection("all")}
-                className="schemio-btn mt-4 min-h-9 cursor-pointer rounded-full px-3 text-[0.8125rem] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
-              >
-                ← Back to schemes
-              </button>
-            </section>
-          ) : (
-            <>
+          <>
               {/* Top Horizontal Pill Toolbar (Matching Wireframe Bar) */}
               <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-[20px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-card)] px-3 py-2.5 shadow-[var(--shadow-dash-surface)]">
                 {/* Filter Pills */}
@@ -1197,7 +1120,6 @@ export function DashboardWorkspace() {
                 </div>
               )}
             </>
-          )}
         </main>
       </div>
 
