@@ -1,4 +1,4 @@
-import type { DashboardProfile } from "@/data/schemes";
+import type { DashboardProfile } from "@/lib/types/profile";
 import type {
   PivotRecommendation,
   SchemeEvaluation,

@@ -37,10 +37,10 @@ const HERO_COPY: Record<HeroLanguage, HeroCopy> = {
     switchToLight: "Switch to day mode",
     languageTriggerLabel: "Change language",
     navLinks: [
-      { shortLabel: "Co-Pilot", href: "#copilot" },
-      { shortLabel: "Action Plan", href: "#planner" },
-      { shortLabel: "Alerts", href: "#alerts" },
-      { shortLabel: "Sandbox", href: "#evaluate" },
+      { shortLabel: "Co-Pilot", href: "/copilot" },
+      { shortLabel: "Action Plan", href: "/dashboard" },
+      { shortLabel: "Alerts", href: "/alerts" },
+      { shortLabel: "Sandbox", href: "/evaluate" },
     ],
   },
   hi: {
@@ -54,10 +54,10 @@ const HERO_COPY: Record<HeroLanguage, HeroCopy> = {
     switchToLight: "दिन मोड चालू करें",
     languageTriggerLabel: "भाषा बदलें",
     navLinks: [
-      { shortLabel: "सह-सलाहकार", href: "#copilot" },
-      { shortLabel: "कार्ययोजना", href: "#planner" },
-      { shortLabel: "अलर्ट", href: "#alerts" },
-      { shortLabel: "सैंडबॉक्स", href: "#evaluate" },
+      { shortLabel: "सह-सलाहकार", href: "/copilot" },
+      { shortLabel: "कार्ययोजना", href: "/dashboard" },
+      { shortLabel: "अलर्ट", href: "/alerts" },
+      { shortLabel: "सैंडबॉक्स", href: "/evaluate" },
     ],
   },
   mr: {
@@ -71,10 +71,10 @@ const HERO_COPY: Record<HeroLanguage, HeroCopy> = {
     switchToLight: "दिवस मोड सुरू करा",
     languageTriggerLabel: "भाषा बदला",
     navLinks: [
-      { shortLabel: "सह-सल्लागार", href: "#copilot" },
-      { shortLabel: "कृती आराखडा", href: "#planner" },
-      { shortLabel: "अलर्ट", href: "#alerts" },
-      { shortLabel: "चाचणी", href: "#evaluate" },
+      { shortLabel: "सह-सल्लागार", href: "/copilot" },
+      { shortLabel: "कृती आराखडा", href: "/dashboard" },
+      { shortLabel: "अलर्ट", href: "/alerts" },
+      { shortLabel: "चाचणी", href: "/evaluate" },
     ],
   },
 };
@@ -196,13 +196,13 @@ export function HeroSection() {
           className="hidden items-center justify-center gap-7 justify-self-center lg:flex"
         >
           {copy.navLinks.map((link) => (
-            <a
+            <Link
               key={link.href}
               href={link.href}
               className="schemio-nav-link inline-flex min-h-10 items-center whitespace-nowrap text-[0.875rem] font-medium text-[var(--color-text-secondary)] no-underline transition-colors"
             >
               {link.shortLabel}
-            </a>
+            </Link>
           ))}
         </nav>
 

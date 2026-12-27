@@ -85,6 +85,7 @@ export async function POST(req: Request) {
       initialPrompt: starter.initialPrompt,
       quickChips: starter.quickChips,
       seededFacts,
+      provenance: seededProvenance,
     },
     { status: 201 }
   );
@@ -144,6 +145,7 @@ export async function GET(req: Request) {
     provenance: state.provenance,
     messages: state.messages,
     asked: state.asked,
+    evaluationSnapshot: session.evaluationSnapshotJson,
     initialPrompt: starter.initialPrompt,
     quickChips: starter.quickChips,
     updatedAt: session.updatedAt.toISOString(),
