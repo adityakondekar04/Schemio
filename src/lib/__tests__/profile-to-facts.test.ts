@@ -52,4 +52,22 @@ describe("profileToFacts", () => {
     expect(without.facts.has_disability).toBe(false);
     expect(without.facts.disability_percentage).toBeUndefined();
   });
+
+  it("keeps omitted profile fields undefined and produces facts ready for evaluateSchemes", () => {
+    const minimal = profileToFacts({
+      name: "Kiran",
+      language: "en",
+      role: "self",
+      state: "Maharashtra",
+      income: "under_1l",
+    });
+
+    expect(minimal.facts.state).toBe("Maharashtra");
+    expect(minimal.facts.income_band).toBe("under_1l");
+    expect(minimal.facts.age).toBeUndefined();
+    expect(minimal.facts.gender).toBeUndefined();
+    expect(minimal.facts.occupation).toBeUndefined();
+    expect(minimal.facts.owns_four_wheeler).toBeUndefined();
+    expect(minimal.facts.annual_family_income_inr).toBeUndefined();
+  });
 });
