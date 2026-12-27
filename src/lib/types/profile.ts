@@ -36,6 +36,7 @@ export type DisabilityTypeOption =
 export interface DashboardProfile {
   // Account & Preferences
   name: string;
+  phone?: string;
   language: PreferredLang;
   role: AccountRole;
 
@@ -81,6 +82,8 @@ export interface DashboardProfile {
 
 export interface ProfileAccountInfo {
   email: string;
+  phoneE164?: string | null;
+  needsPhone?: boolean;
   createdAt?: string;
   hasPassword: boolean;
   googleLinked: boolean;
@@ -101,6 +104,7 @@ export const DEFAULT_PROFILE: DashboardProfile = {
 };
 
 const CORE_COMPLETENESS_FIELDS: (keyof DashboardProfile)[] = [
+  "phone",
   "age",
   "gender",
   "state",
