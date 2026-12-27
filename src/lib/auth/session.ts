@@ -25,7 +25,7 @@ function computeExpiryDate(from: Date = new Date()): Date {
   return new Date(from.getTime() + SESSION_TTL_DAYS * MS_PER_DAY);
 }
 
-function buildCookieOptions(expiresAt: Date) {
+export function buildSessionCookieOptions(expiresAt: Date) {
   return {
     httpOnly: true,
     sameSite: "lax" as const,
@@ -99,7 +99,7 @@ export async function setSessionCookie(
   expiresAt: Date
 ): Promise<void> {
   const store = await cookies();
-  store.set(SESSION_COOKIE_NAME, rawToken, buildCookieOptions(expiresAt));
+  store.set(SESSION_COOKIE_NAME, rawToken, buildSessionCookieOptions(expiresAt));
 }
 
 /**

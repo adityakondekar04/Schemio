@@ -28,6 +28,20 @@ interface AuthSplitViewProps {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+const GOOGLE_ERROR_MESSAGES: Record<string, string> = {
+  google_cancelled: "Google sign-in was cancelled. You can try again anytime.",
+  google_not_configured:
+    "Google sign-in is not configured yet. Please add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.",
+  google_email_unverified:
+    "Your Google email address must be verified before signing in.",
+  google_account_conflict:
+    "This email is already linked to a different Google account.",
+  google_auth_failed:
+    "Could not complete Google sign-in. Please try again.",
+  rate_limited:
+    "Too many sign-in attempts. Please wait a minute and try again.",
+};
+
 function GoogleMark() {
   return (
     <svg
@@ -67,6 +81,8 @@ export function AuthSplitView({ mode }: AuthSplitViewProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleRedirecting, setIsGoogleRedirecting] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
   const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
 
@@ -106,6 +122,17 @@ export function AuthSplitView({ mode }: AuthSplitViewProps) {
         applyColorSchemeMeta(next);
       }
     };
+
+    const params = new URLSearchParams(window.location.search);
+    const errCode = params.get("error");
+    if (errCode && GOOGLE_ERROR_MESSAGES[errCode]) {
+      setAuthError(GOOGLE_ERROR_MESSAGES[errCode]);
+      setAnnouncement(GOOGLE_ERROR_MESSAGES[errCode]);
+      params.delete("error");
+      const cleanQuery = params.toString();
+      const cleanUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ""}${window.location.hash}`;
+      window.history.replaceState(null, "", cleanUrl);
+    }
 
     mq.addEventListener("change", onMediaChange);
     window.addEventListener("storage", onStorage);
@@ -253,11 +280,18 @@ export function AuthSplitView({ mode }: AuthSplitViewProps) {
   };
 
   const handleGoogleClick = () => {
+    if (isSubmitting || isGoogleRedirecting) return;
     setErrors({});
-    const notice =
-      "Google sign-in preview — OAuth provider will connect here when backend auth is enabled.";
-    setSubmittedNotice(notice);
-    setAnnouncement(notice);
+    setAuthError(null);
+    setSubmittedNotice(null);
+    setIsGoogleRedirecting(true);
+    const params = new URLSearchParams(window.location.search);
+    const nextPath = sanitizeNextPath(params.get("next"), "/dashboard");
+    const startUrl = new URL("/api/auth/google", window.location.origin);
+    startUrl.searchParams.set("mode", view === "signup" ? "signup" : "signin");
+    startUrl.searchParams.set("next", nextPath);
+    setAnnouncement("Redirecting to Google sign-in.");
+    window.location.assign(startUrl.toString());
   };
 
   const headingText =
@@ -384,11 +418,14 @@ export function AuthSplitView({ mode }: AuthSplitViewProps) {
 
               <button
                 type="button"
+                disabled={isSubmitting || isGoogleRedirecting}
                 onClick={handleGoogleClick}
-                className="schemio-btn mt-3 flex h-[46px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[var(--color-bg-auth-pill)] text-[0.875rem] font-medium text-[var(--color-text-heading)] hover:bg-[var(--color-bg-auth-pill-hover)]"
+                className="schemio-btn mt-3 flex h-[46px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[var(--color-bg-auth-pill)] text-[0.875rem] font-medium text-[var(--color-text-heading)] hover:bg-[var(--color-bg-auth-pill-hover)] disabled:cursor-not-allowed disabled:opacity-70"
               >
                 <GoogleMark />
-                <span>Continue with Google</span>
+                <span>
+                  {isGoogleRedirecting ? "Redirecting…" : "Continue with Google"}
+                </span>
               </button>
             </>
           )}
@@ -670,11 +707,14 @@ export function AuthSplitView({ mode }: AuthSplitViewProps) {
 
               <button
                 type="button"
+                disabled={isSubmitting || isGoogleRedirecting}
                 onClick={handleGoogleClick}
-                className="schemio-btn mt-3 flex h-[46px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[var(--color-bg-auth-pill)] text-[0.875rem] font-medium text-[var(--color-text-heading)] hover:bg-[var(--color-bg-auth-pill-hover)]"
+                className="schemio-btn mt-3 flex h-[46px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[var(--color-bg-auth-pill)] text-[0.875rem] font-medium text-[var(--color-text-heading)] hover:bg-[var(--color-bg-auth-pill-hover)] disabled:cursor-not-allowed disabled:opacity-70"
               >
                 <GoogleMark />
-                <span>Continue with Google</span>
+                <span>
+                  {isGoogleRedirecting ? "Redirecting…" : "Continue with Google"}
+                </span>
               </button>
             </>
           )}
@@ -744,6 +784,16 @@ export function AuthSplitView({ mode }: AuthSplitViewProps) {
             </>
           )}
         </form>
+
+        {/* OAuth / Auth Error Notice */}
+        {authError && (
+          <p
+            role="alert"
+            className="mt-4 rounded-2xl border border-[var(--color-text-error)]/30 bg-[var(--color-text-error)]/10 px-4 py-3 text-center text-[0.8125rem] font-medium leading-[1.45] text-[var(--color-text-error)]"
+          >
+            {authError}
+          </p>
+        )}
 
         {/* Preview Status Notice */}
         {submittedNotice && (

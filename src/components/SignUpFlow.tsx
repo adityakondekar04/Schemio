@@ -71,6 +71,20 @@ interface TouchedFields {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const GOOGLE_ERROR_MESSAGES: Record<string, string> = {
+  google_cancelled: "Google sign-up was cancelled. You can try again anytime.",
+  google_not_configured:
+    "Google sign-in is not configured yet. Please add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.",
+  google_email_unverified:
+    "Your Google email address must be verified before creating an account.",
+  google_account_conflict:
+    "This email is already linked to a different Google account.",
+  google_auth_failed:
+    "Could not complete Google sign-in. Please try again.",
+  rate_limited:
+    "Too many sign-in attempts. Please wait a minute and try again.",
+};
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
 const LANGUAGE_OPTIONS: { code: PreferredLang; label: string }[] = [
@@ -224,6 +238,7 @@ export function SignUpFlow() {
   const [formError, setFormError] = useState<string | null>(null);
   const [touched, setTouched] = useState<TouchedFields>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleRedirecting, setIsGoogleRedirecting] = useState(false);
   const [accountCreated, setAccountCreated] = useState(false);
   const [profileVersion, setProfileVersion] = useState<number | undefined>(
     undefined
@@ -262,7 +277,86 @@ export function SignUpFlow() {
 
     mq.addEventListener("change", onMediaChange);
     window.addEventListener("storage", onStorage);
+
+    const params = new URLSearchParams(window.location.search);
+    const errCode = params.get("error");
+    if (errCode && GOOGLE_ERROR_MESSAGES[errCode]) {
+      setFormError(GOOGLE_ERROR_MESSAGES[errCode]);
+      setAnnouncement(GOOGLE_ERROR_MESSAGES[errCode]);
+      params.delete("error");
+      const cleanQuery = params.toString();
+      const cleanUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ""}${window.location.hash}`;
+      window.history.replaceState(null, "", cleanUrl);
+    }
+
+    let cancelled = false;
+    if (params.get("step") === "2") {
+      fetch("/api/profile", { cache: "no-store" })
+        .then(async (res) => {
+          if (!res.ok) return null;
+          return (await res.json().catch(() => null)) as
+            | {
+                ok: true;
+                data: {
+                  user: { id: string; email: string; name: string };
+                  profile: Record<string, unknown>;
+                  preferences: { language?: PreferredLang; role?: AccountRole };
+                  version: number;
+                };
+              }
+            | null;
+        })
+        .then((json) => {
+          if (cancelled || !json || !json.ok) return;
+          const { user, profile, preferences, version } = json.data;
+          setUsedGooglePreview(false);
+          setAccountCreated(true);
+          setName(user.name);
+          setEmail(user.email);
+          setProfileVersion(version);
+          if (preferences.language) setLanguage(preferences.language);
+          if (preferences.role) setRole(preferences.role);
+          if (typeof profile.gender === "string") {
+            setGender(profile.gender as GenderOption);
+          }
+          if (typeof profile.age === "number") {
+            setAge(String(profile.age));
+          }
+          if (typeof profile.area === "string") {
+            setArea(profile.area as AreaOption);
+          }
+          if (typeof profile.state === "string") {
+            setStateName(profile.state);
+          }
+          if (typeof profile.occupation === "string") {
+            setOccupation(profile.occupation as OccupationOption);
+          }
+          if (typeof profile.category === "string") {
+            setCategory(profile.category as CategoryOption);
+          }
+          if (typeof profile.income === "string") {
+            setIncome(profile.income);
+          }
+          if (profile.hasDisability === true) {
+            setHasDisability("yes");
+            if (
+              profile.disabilityTier === "40" ||
+              profile.disabilityTier === "80"
+            ) {
+              setDisabilityTier(profile.disabilityTier);
+            }
+          }
+          setStep(2);
+          setAnnouncement("Signed in with Google. Step 2 of 3: About you.");
+          window.requestAnimationFrame(() => headingRef.current?.focus());
+        })
+        .catch(() => {
+          // Stay on Step 1 if session cannot be verified
+        });
+    }
+
     return () => {
+      cancelled = true;
       mq.removeEventListener("change", onMediaChange);
       window.removeEventListener("storage", onStorage);
     };
@@ -403,11 +497,12 @@ export function SignUpFlow() {
   };
 
   const handleGoogleContinue = () => {
+    if (isSubmitting || isGoogleRedirecting) return;
     setErrors({});
-    setUsedGooglePreview(true);
-    setStep(2);
-    setAnnouncement("Google preview. Step 2 of 3: About you.");
-    focusHeading();
+    setFormError(null);
+    setIsGoogleRedirecting(true);
+    setAnnouncement("Redirecting to Google sign-in.");
+    window.location.assign("/api/auth/google?mode=signup&next=%2Fdashboard");
   };
 
   const handleStep2Submit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -797,12 +892,16 @@ export function SignUpFlow() {
                 </button>
                 <button
                   type="button"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isGoogleRedirecting}
                   onClick={handleGoogleContinue}
-                  className="schemio-btn mt-2.5 flex h-[46px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[var(--color-bg-auth-pill)] text-[0.875rem] font-medium text-[var(--color-text-heading)] hover:bg-[var(--color-bg-auth-pill-hover)] disabled:opacity-60"
+                  className="schemio-btn mt-2.5 flex h-[46px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-full bg-[var(--color-bg-auth-pill)] text-[0.875rem] font-medium text-[var(--color-text-heading)] hover:bg-[var(--color-bg-auth-pill-hover)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <GoogleMark />
-                  <span>Continue with Google (preview)</span>
+                  <span>
+                    {isGoogleRedirecting
+                      ? "Redirecting…"
+                      : "Continue with Google"}
+                  </span>
                 </button>
               </div>
             </form>
