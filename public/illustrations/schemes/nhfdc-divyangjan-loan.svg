@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="shopSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#EEF4EC"/>
+      <stop offset="100%" stop-color="#F8F5EA"/>
+    </linearGradient>
+    <linearGradient id="chartBadge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#547640"/>
+      <stop offset="100%" stop-color="#355028"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#shopSky)"/>
+  <circle cx="520" cy="92" r="44" fill="#F5CB68" opacity="0.75"/>
+  <!-- Paved Sidewalk -->
+  <rect x="0" y="284" width="640" height="76" fill="#DCE5CF"/>
+  <line x1="0" y1="284" x2="640" y2="284" stroke="#C5D4B6" stroke-width="3"/>
+
+  <!-- Ground Shadow -->
+  <ellipse cx="348" cy="296" rx="188" ry="12" fill="#2D4024" opacity="0.18"/>
+
+  <!-- Boutique Local Business Shopfront -->
+  <g transform="translate(174 74)">
+    <!-- Main Storefront Structure -->
+    <rect x="16" y="54" width="316" height="162" rx="14" fill="#FFFFFF" stroke="#CAD8BE" stroke-width="2.5"/>
+    <!-- Rooftop Signboard -->
+    <rect x="64" y="-8" width="220" height="28" rx="8" fill="#3B552E"/>
+    <rect x="92" y="2" width="164" height="8" rx="4" fill="#F4C764"/>
+    <!-- Scalloped Striped Awning -->
+    <path d="M0 60 L20 18 H328 L348 60 Z" fill="#4C6D3B"/>
+    <path d="M58 18 L48 60 H100 L106 18 Z" fill="#F4C55D"/>
+    <path d="M154 18 L150 60 H202 L202 18 Z" fill="#C96F4B"/>
+    <path d="M248 18 L252 60 H304 L294 18 Z" fill="#F4C55D"/>
+    <!-- Awning scallops -->
+    <g fill="#3B552E">
+      <circle cx="24" cy="60" r="10"/><circle cx="124" cy="60" r="10"/><circle cx="226" cy="60" r="10"/><circle cx="326" cy="60" r="10"/>
+    </g>
+    <g fill="#E1AC3D">
+      <circle cx="74" cy="60" r="10"/><circle cx="278" cy="60" r="10"/>
+    </g>
+    <circle cx="176" cy="60" r="10" fill="#B15737"/>
+
+    <!-- Display Window with Merchandise Shelves -->
+    <rect x="38" y="88" width="154" height="94" rx="12" fill="#E6F1DF" stroke="#C8D7BB" stroke-width="2"/>
+    <line x1="52" y1="126" x2="178" y2="126" stroke="#A6BD95" stroke-width="3" stroke-linecap="round"/>
+    <line x1="52" y1="158" x2="178" y2="158" stroke="#A6BD95" stroke-width="3" stroke-linecap="round"/>
+    <rect x="64" y="106" width="22" height="18" rx="4" fill="#C96F4B"/>
+    <rect x="94" y="100" width="26" height="24" rx="4" fill="#F4C55D"/>
+    <rect x="128" y="108" width="32" height="16" rx="4" fill="#547640"/>
+    <rect x="68" y="138" width="34" height="18" rx="4" fill="#4B6B3B"/>
+    <rect x="114" y="134" width="24" height="22" rx="4" fill="#D47451"/>
+    <!-- Open Entrance Door -->
+    <rect x="216" y="88" width="88" height="128" rx="10" fill="#52743E"/>
+    <rect x="228" y="100" width="64" height="58" rx="6" fill="#DCEBD3"/>
+    <circle cx="232" cy="174" r="4.5" fill="#F4C55D"/>
+    <!-- Potted Entrance Olive Tree -->
+    <path d="M326 184 H362 L354 216 H334 Z" fill="#C96F4B"/>
+    <circle cx="344" cy="166" r="22" fill="#638748"/>
+    <circle cx="332" cy="156" r="12" fill="#82A761"/>
+  </g>
+
+  <!-- Floating Entrepreneur Growth & Loan Badge -->
+  <g transform="translate(58 98)">
+    <rect width="108" height="114" rx="24" fill="url(#chartBadge)"/>
+    <rect x="18" y="78" width="14" height="18" rx="4" fill="#8EAD72"/>
+    <rect x="38" y="64" width="14" height="32" rx="4" fill="#B5CE9A"/>
+    <rect x="58" y="48" width="14" height="48" rx="4" fill="#F4C55D"/>
+    <rect x="78" y="34" width="14" height="62" rx="4" fill="#FAF6EA"/>
+    <path d="M22 54 L46 38 L62 44 L86 20" stroke="#F4C55D" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M74 20 H86 V32" stroke="#F4C55D" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

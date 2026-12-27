@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="skillBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EDF4EC"/>
+      <stop offset="100%" stop-color="#F6F3E8"/>
+    </linearGradient>
+    <linearGradient id="screenGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#EFF5E9"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#skillBg)"/>
+  <circle cx="140" cy="110" r="76" fill="#DCE9D0"/>
+  <circle cx="516" cy="236" r="80" fill="#F5E3BD"/>
+
+  <!-- Desk & Shadow -->
+  <ellipse cx="320" cy="290" rx="224" ry="12" fill="#2E4025" opacity="0.14"/>
+  <rect x="104" y="264" width="432" height="16" rx="8" fill="#8C6240"/>
+
+  <!-- Modern Skill Training Laptop & Floating Code/Design Cards -->
+  <g transform="translate(184 96)">
+    <rect x="20" y="0" width="232" height="150" rx="18" fill="#2D3C27"/>
+    <rect x="32" y="12" width="208" height="126" rx="10" fill="url(#screenGrad)"/>
+    <!-- Course Dashboard UI Inside Laptop -->
+    <rect x="46" y="26" width="96" height="12" rx="6" fill="#3E5A30"/>
+    <rect x="46" y="48" width="168" height="8" rx="4" fill="#C7D7BA"/>
+    <rect x="46" y="64" width="136" height="8" rx="4" fill="#DCE7D4"/>
+    <!-- Progress Bar -->
+    <rect x="46" y="88" width="176" height="12" rx="6" fill="#E3ECD9"/>
+    <rect x="46" y="88" width="128" height="12" rx="6" fill="#5D8247"/>
+    <rect x="46" y="110" width="68" height="16" rx="8" fill="#F4C55D"/>
+    <!-- Laptop Base -->
+    <path d="M0 150 H272 C272 162 262 168 248 168 H24 C10 168 0 162 0 150 Z" fill="#4E6047"/>
+    <rect x="112" y="150" width="48" height="6" rx="3" fill="#2D3C27"/>
+  </g>
+
+  <!-- Floating Skill Badge -->
+  <g transform="translate(454 66)">
+    <circle cx="36" cy="36" r="36" fill="#4C6D3B"/>
+    <path d="M22 36 L32 46 L52 26" stroke="#F4C55D" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

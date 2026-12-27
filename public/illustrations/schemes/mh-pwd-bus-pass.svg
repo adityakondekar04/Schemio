@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="roadSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#DCECF1"/>
+      <stop offset="100%" stop-color="#F2F6EC"/>
+    </linearGradient>
+    <linearGradient id="busRed" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D47451"/>
+      <stop offset="100%" stop-color="#AE5334"/>
+    </linearGradient>
+    <linearGradient id="roadGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#58655A"/>
+      <stop offset="100%" stop-color="#3E4940"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#roadSky)"/>
+  <circle cx="132" cy="86" r="38" fill="#F5CA66"/>
+  <path d="M236 78c0-6 5-11 11-11 2 0 4 1 6 2 3-7 10-12 18-12 10 0 18 8 20 17 5 0 9 4 9 9h-72c0-3 4-5 8-5z" fill="#FFFFFF" opacity="0.9"/>
+
+  <!-- Scenic Western Ghats Green Hills -->
+  <path d="M0 218 Q130 144 290 192 Q450 146 640 188 V270 H0 Z" fill="#B6CE9F"/>
+  <path d="M0 238 Q190 198 380 230 T640 216 V270 H0 Z" fill="#8EAD6D"/>
+
+  <!-- Highway Road -->
+  <rect x="0" y="264" width="640" height="96" fill="url(#roadGrad)"/>
+  <g fill="#F4EFE0" opacity="0.82">
+    <rect x="34" y="310" width="68" height="7" rx="3.5"/>
+    <rect x="164" y="310" width="68" height="7" rx="3.5"/>
+    <rect x="294" y="310" width="68" height="7" rx="3.5"/>
+    <rect x="424" y="310" width="68" height="7" rx="3.5"/>
+    <rect x="554" y="310" width="68" height="7" rx="3.5"/>
+  </g>
+
+  <!-- Ground Shadow under Bus -->
+  <ellipse cx="294" cy="284" rx="184" ry="12" fill="#232B24" opacity="0.38"/>
+
+  <!-- Detailed MSRTC-inspired State Transit Bus -->
+  <g transform="translate(114 128)">
+    <!-- Roof AC Pod -->
+    <rect x="76" y="-12" width="142" height="16" rx="8" fill="#E8EEE1"/>
+    <!-- Bus Body -->
+    <rect x="0" y="0" width="356" height="134" rx="22" fill="url(#busRed)"/>
+    <!-- Cream & Ochre Express Stripe -->
+    <rect x="0" y="72" width="356" height="18" fill="#FAF6EA"/>
+    <rect x="0" y="90" width="356" height="9" fill="#F4C55D"/>
+    <!-- Panoramic Windows with Glare -->
+    <g fill="#D8ECEF">
+      <rect x="20" y="18" width="58" height="44" rx="8"/>
+      <rect x="88" y="18" width="58" height="44" rx="8"/>
+      <rect x="156" y="18" width="58" height="44" rx="8"/>
+      <rect x="224" y="18" width="58" height="44" rx="8"/>
+      <path d="M292 18 H340 C346 18 350 22 350 28 V62 H292 Z"/>
+    </g>
+    <!-- Diagonal Window Reflections -->
+    <g stroke="#FFFFFF" stroke-width="3" opacity="0.55" stroke-linecap="round">
+      <line x1="30" y1="54" x2="54" y2="26"/>
+      <line x1="98" y1="54" x2="122" y2="26"/>
+      <line x1="166" y1="54" x2="190" y2="26"/>
+      <line x1="234" y1="54" x2="258" y2="26"/>
+      <line x1="304" y1="54" x2="328" y2="26"/>
+    </g>
+    <!-- Headlight & Side Mirror -->
+    <rect x="336" y="106" width="20" height="12" rx="4" fill="#FCE28A"/>
+    <rect x="352" y="30" width="10" height="22" rx="4" fill="#2A332B"/>
+    <!-- Wheels -->
+    <circle cx="84" cy="134" r="26" fill="#242C25"/>
+    <circle cx="84" cy="134" r="15" fill="#3B483D"/>
+    <circle cx="84" cy="134" r="8" fill="#EDF2E6"/>
+    <circle cx="282" cy="134" r="26" fill="#242C25"/>
+    <circle cx="282" cy="134" r="15" fill="#3B483D"/>
+    <circle cx="282" cy="134" r="8" fill="#EDF2E6"/>
+  </g>
+
+  <!-- Floating Concession Smart Travel Pass -->
+  <g transform="translate(476 54) rotate(5)">
+    <rect width="124" height="78" rx="14" fill="#FFFFFF" stroke="#C7D7BA" stroke-width="2.5"/>
+    <rect x="0" y="0" width="124" height="20" rx="14" fill="#466637"/>
+    <rect x="0" y="10" width="124" height="10" fill="#466637"/>
+    <rect x="14" y="30" width="54" height="8" rx="4" fill="#354F29"/>
+    <rect x="14" y="44" width="84" height="7" rx="3.5" fill="#C4D4B6"/>
+    <circle cx="100" cy="54" r="11" fill="#F4C55D"/>
+    <path d="M95 54 L99 58 L106 50" stroke="#2E4427" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

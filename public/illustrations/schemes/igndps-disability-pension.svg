@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="pensionSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E7F1EC"/>
+      <stop offset="60%" stop-color="#F6F3E6"/>
+      <stop offset="100%" stop-color="#F7EFE0"/>
+    </linearGradient>
+    <radialGradient id="warmSun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#F9D674"/>
+      <stop offset="65%" stop-color="#F3BC50" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#F3BC50" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="meadow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#C2D7A9"/>
+      <stop offset="100%" stop-color="#9BB77B"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#pensionSky)"/>
+  <circle cx="152" cy="112" r="84" fill="url(#warmSun)"/>
+  <circle cx="152" cy="112" r="34" fill="#F4C55D"/>
+
+  <!-- Soft Rolling Meadow -->
+  <path d="M0 242 Q180 198 360 228 T640 210 V360 H0 Z" fill="url(#meadow)"/>
+  <path d="M0 278 Q220 256 440 274 T640 264 V360 H0 Z" fill="#88A667" opacity="0.55"/>
+
+  <!-- Lush Park Canopy Tree -->
+  <g transform="translate(442 62)">
+    <ellipse cx="78" cy="236" rx="68" ry="10" fill="#2E4224" opacity="0.2"/>
+    <path d="M70 144 H86 L92 234 H64 Z" fill="#7D583B"/>
+    <path d="M78 164 L48 136" stroke="#7D583B" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="78" cy="88" r="56" fill="#5A7D43"/>
+    <circle cx="40" cy="114" r="36" fill="#769A58"/>
+    <circle cx="114" cy="112" r="34" fill="#466533"/>
+    <circle cx="78" cy="64" r="34" fill="#89AD66"/>
+  </g>
+
+  <!-- Ground shadow beneath bench -->
+  <ellipse cx="282" cy="306" rx="134" ry="11" fill="#2B3D22" opacity="0.2"/>
+
+  <!-- Park Bench + Senior Citizen & Caregiver -->
+  <g transform="translate(154 114)">
+    <!-- Wooden Bench Back -->
+    <rect x="10" y="102" width="236" height="16" rx="6" fill="#9A6D48"/>
+    <rect x="10" y="124" width="236" height="16" rx="6" fill="#855C3B"/>
+    <!-- Senior Citizen -->
+    <circle cx="80" cy="48" r="24" fill="#DDA07A"/>
+    <path d="M56 44 C56 20 104 20 104 44 C94 36 66 36 56 44 Z" fill="#F2F0E8"/>
+    <circle cx="86" cy="48" r="2" fill="#2B231E"/>
+    <path d="M76 58 Q82 62 88 58" stroke="#8C4A33" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M40 156 C40 102 56 76 80 76 C104 76 120 102 120 156 Z" fill="#C9704C"/>
+    <path d="M56 80 Q80 96 104 80" stroke="#F6E5C8" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <!-- Walking Cane -->
+    <path d="M36 118 C36 106 48 106 48 118 V192" stroke="#68452A" stroke-width="5" stroke-linecap="round" fill="none"/>
+    <!-- Caregiver -->
+    <circle cx="174" cy="36" r="24" fill="#D5946B"/>
+    <path d="M150 32 C150 10 198 10 198 32 C188 24 160 24 150 32 Z" fill="#2B3329"/>
+    <circle cx="168" cy="36" r="2" fill="#2B231E"/>
+    <path d="M164 46 Q170 50 176 46" stroke="#7E422C" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M132 156 C132 96 148 68 174 68 C200 68 216 96 216 156 Z" fill="#496A38"/>
+    <!-- Supportive hand on shoulder -->
+    <path d="M142 98 Q122 92 108 98" stroke="#D5946B" stroke-width="10" stroke-linecap="round"/>
+    <!-- Bench Seat & Legs -->
+    <rect x="4" y="150" width="248" height="16" rx="8" fill="#8B613F"/>
+    <rect x="26" y="166" width="14" height="32" rx="5" fill="#68462B"/>
+    <rect x="216" y="166" width="14" height="32" rx="5" fill="#68462B"/>
+  </g>
+
+  <!-- Monthly Pension Calendar & Rupee Emblem -->
+  <g transform="translate(362 50)">
+    <rect width="92" height="84" rx="18" fill="#FFFFFF" stroke="#C9D8BD" stroke-width="2.5"/>
+    <path d="M0 18 C0 8 8 0 18 0 H74 C84 0 92 8 92 18 V28 H0 Z" fill="#4B6C3A"/>
+    <circle cx="46" cy="56" r="20" fill="#F4C764"/>
+    <text x="46" y="63" text-anchor="middle" font-family="system-ui,sans-serif" font-size="22" font-weight="700" fill="#2E4427">₹</text>
+  </g>
+</svg>

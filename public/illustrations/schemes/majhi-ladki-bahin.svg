@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="bgWarm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDF9F0"/>
+      <stop offset="100%" stop-color="#F2EFE1"/>
+    </linearGradient>
+    <linearGradient id="sareeGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#D47451"/>
+      <stop offset="100%" stop-color="#B05334"/>
+    </linearGradient>
+    <linearGradient id="palluGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F6CB69"/>
+      <stop offset="100%" stop-color="#DF9E3C"/>
+    </linearGradient>
+    <linearGradient id="boxWood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#AC6B3F"/>
+      <stop offset="100%" stop-color="#844E2A"/>
+    </linearGradient>
+    <linearGradient id="leafDark" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5B8145"/>
+      <stop offset="100%" stop-color="#3B5B2C"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Warm Cream Backdrop & Soft Organic Cloud Arch (Reference 3 inspired) -->
+  <rect width="640" height="360" fill="url(#bgWarm)"/>
+  <path d="M74 304 C38 300 28 258 54 228 C44 172 90 120 148 124 C172 72 238 48 294 74 C334 32 414 40 442 94 C500 82 558 118 564 176 C610 192 612 264 568 304 Z" fill="#F6F2E4"/>
+
+  <!-- Left Botanical Tomato & Leaf Bed (Direct homage to Reference 3 warmth) -->
+  <g transform="translate(64 134)">
+    <path d="M44 156 Q34 106 54 58" stroke="#4D703A" stroke-width="3" stroke-linecap="round"/>
+    <path d="M98 156 Q104 102 88 54" stroke="#4D703A" stroke-width="3" stroke-linecap="round"/>
+    <path d="M46 112 C18 98 14 70 36 62 C52 76 56 96 46 112 Z" fill="#6F9550"/>
+    <path d="M54 84 C78 66 84 40 62 34 C46 48 44 68 54 84 Z" fill="#88AD65"/>
+    <path d="M96 106 C126 94 132 68 110 58 C94 70 88 90 96 106 Z" fill="url(#leafDark)"/>
+    <path d="M24 160 C8 134 18 106 44 108 C62 122 58 150 42 160 Z" fill="#85AA61"/>
+    <path d="M68 160 C56 132 72 106 98 110 C114 126 106 150 90 160 Z" fill="#5D8247"/>
+    <!-- Warm Terracotta Blooms / Fruits -->
+    <circle cx="44" cy="90" r="10" fill="#D56143"/>
+    <circle cx="92" cy="76" r="11" fill="#D56143"/>
+    <circle cx="64" cy="126" r="9" fill="#E17756"/>
+  </g>
+
+  <!-- Right Sunflowers & Woven Basket -->
+  <g transform="translate(442 110)">
+    <path d="M36 180 Q32 124 44 64" stroke="#4D703A" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M92 180 Q96 132 88 86" stroke="#4D703A" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M38 142 C10 128 8 102 28 96 C44 110 46 128 38 142 Z" fill="#6E934F"/>
+    <path d="M90 148 C118 136 122 112 102 106 C86 118 82 136 90 148 Z" fill="#52743D"/>
+    <!-- Sunflower 1 -->
+    <g transform="translate(44 58)">
+      <circle cx="0" cy="-16" r="7" fill="#F2BE4F"/><circle cx="14" cy="-9" r="7" fill="#F2BE4F"/>
+      <circle cx="14" cy="9" r="7" fill="#F2BE4F"/><circle cx="0" cy="16" r="7" fill="#F2BE4F"/>
+      <circle cx="-14" cy="9" r="7" fill="#F2BE4F"/><circle cx="-14" cy="-9" r="7" fill="#F2BE4F"/>
+      <circle cx="0" cy="0" r="11" fill="#5A3C26"/>
+    </g>
+    <!-- Sunflower 2 -->
+    <g transform="translate(90 84) scale(0.84)">
+      <circle cx="0" cy="-16" r="7" fill="#F4C764"/><circle cx="14" cy="-9" r="7" fill="#F4C764"/>
+      <circle cx="14" cy="9" r="7" fill="#F4C764"/><circle cx="0" cy="16" r="7" fill="#F4C764"/>
+      <circle cx="-14" cy="9" r="7" fill="#F4C764"/><circle cx="-14" cy="-9" r="7" fill="#F4C764"/>
+      <circle cx="0" cy="0" r="11" fill="#5A3C26"/>
+    </g>
+    <!-- Woven Basket -->
+    <path d="M18 146 H112 L102 184 H28 Z" fill="#E8B86B" stroke="#C79247" stroke-width="2"/>
+    <line x1="22" y1="158" x2="108" y2="158" stroke="#C79247" stroke-width="2"/>
+    <line x1="25" y1="171" x2="105" y2="171" stroke="#C79247" stroke-width="2"/>
+  </g>
+
+  <!-- Focal Confident Indian Woman Holding Direct Benefit Card -->
+  <g transform="translate(216 66)">
+    <!-- Hair bun & flowing silhouette -->
+    <circle cx="136" cy="64" r="18" fill="#32231C"/>
+    <circle cx="136" cy="56" r="4" fill="#F4C764"/>
+    <ellipse cx="104" cy="62" rx="28" ry="30" fill="#E4A37A"/>
+    <path d="M76 58 C76 26 130 24 134 56 C122 44 92 42 76 58 Z" fill="#32231C"/>
+    <!-- Expressive serene face -->
+    <circle cx="94" cy="62" r="2.2" fill="#2A1F19"/>
+    <circle cx="112" cy="62" r="2.2" fill="#2A1F19"/>
+    <circle cx="103" cy="54" r="2.2" fill="#C94E38"/>
+    <path d="M97 74 Q103 79 110 74" stroke="#8C4832" stroke-width="2" stroke-linecap="round"/>
+    <!-- Neck -->
+    <rect x="96" y="88" width="16" height="18" rx="6" fill="#D7946B"/>
+    <!-- Saree Blouse & Drape -->
+    <path d="M44 228 C44 146 66 104 104 104 C142 104 164 146 164 228 Z" fill="url(#sareeGrad)"/>
+    <path d="M70 108 L148 228 H104 L52 146 Z" fill="url(#palluGrad)"/>
+    <path d="M70 108 L148 228" stroke="#FAF2D7" stroke-width="2" stroke-dasharray="5 4"/>
+    <!-- Arms holding DBT Passbook Card -->
+    <path d="M56 154 Q70 184 102 182" stroke="#E4A37A" stroke-width="14" stroke-linecap="round"/>
+    <g transform="translate(92 144)">
+      <rect width="124" height="74" rx="14" fill="#FFFFFF" stroke="#D2DEC5" stroke-width="2.5"/>
+      <rect x="0" y="0" width="124" height="20" rx="14" fill="#466637"/>
+      <rect x="0" y="10" width="124" height="10" fill="#466637"/>
+      <circle cx="28" cy="46" r="15" fill="#F4C764"/>
+      <text x="28" y="52" text-anchor="middle" font-family="system-ui,sans-serif" font-size="18" font-weight="700" fill="#2E4427">₹</text>
+      <rect x="52" y="34" width="54" height="8" rx="4" fill="#3A542D"/>
+      <rect x="52" y="48" width="40" height="7" rx="3.5" fill="#C4D4B6"/>
+      <circle cx="104" cy="56" r="7" fill="#5D8247"/>
+      <path d="M101 56 L103.5 58.5 L107.5 53.5" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+
+  <!-- Ground Wooden Planter Base (Reference 3 grounded anchor) -->
+  <rect x="58" y="294" width="524" height="22" rx="6" fill="url(#boxWood)"/>
+  <line x1="220" y1="294" x2="220" y2="316" stroke="#6E4020" stroke-width="2"/>
+  <line x1="420" y1="294" x2="420" y2="316" stroke="#6E4020" stroke-width="2"/>
+</svg>

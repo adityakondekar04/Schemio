@@ -726,6 +726,200 @@ export const DICTIONARY = {
     mr: "ही लिंक चुकीची किंवा कालबाह्य असू शकते. नवीन आराखडा तयार करण्यासाठी सह-सल्लागारात पुन्हा तपासणी सुरू करा.",
   },
 
+  // Dashboard & Scheme Detail (Dynamic EN / HI / MR)
+  "dash.navAll": {
+    en: "All schemes",
+    hi: "सभी योजनाएँ",
+    mr: "सर्व योजना",
+  },
+  "dash.navEligible": {
+    en: "Eligible",
+    hi: "पात्र योजनाएँ",
+    mr: "पात्र योजना",
+  },
+  "dash.navSaved": {
+    en: "Saved",
+    hi: "सहेजी गई",
+    mr: "जतन केलेल्या",
+  },
+  "dash.navAlerts": {
+    en: "SMS & alerts",
+    hi: "SMS व अलर्ट",
+    mr: "SMS व अलर्ट",
+  },
+  "dash.navSandbox": {
+    en: "Sandbox",
+    hi: "परीक्षण लैब",
+    mr: "चाचणी लॅब",
+  },
+  "dash.headingAll": {
+    en: "Verified schemes",
+    hi: "सत्यापित सरकारी योजनाएँ",
+    mr: "पडताळलेल्या शासकीय योजना",
+  },
+  "dash.headingEligible": {
+    en: "Eligible for your profile",
+    hi: "आपकी प्रोफ़ाइल के लिए पात्र",
+    mr: "तुमच्या प्रोफाइलसाठी पात्र",
+  },
+  "dash.headingSaved": {
+    en: "Saved schemes",
+    hi: "सहेजी गई योजनाएँ",
+    mr: "जतन केलेल्या योजना",
+  },
+  "dash.statsChecked": {
+    en: "{total} official schemes checked · {eligible} eligible",
+    hi: "{total} आधिकारिक योजनाएँ जाँची गईं · {eligible} पात्र",
+    mr: "{total} अधिकृत योजना तपासल्या · {eligible} पात्र",
+  },
+  "dash.verifyCopilot": {
+    en: "Verify in Co-Pilot",
+    hi: "सह-सलाहकार में जाँचें",
+    mr: "सह-सल्लागारात तपासा",
+  },
+  "dash.searchPlaceholder": {
+    en: "Search schemes…",
+    hi: "योजनाएँ खोजें…",
+    mr: "योजना शोधा…",
+  },
+  "dash.sortMatch": {
+    en: "Best match",
+    hi: "सबसे उपयुक्त",
+    mr: "सर्वोत्तम जुळणी",
+  },
+  "dash.sortOnline": {
+    en: "Online first",
+    hi: "ऑनलाइन पहले",
+    mr: "ऑनलाइन प्रथम",
+  },
+  "dash.sortAlpha": {
+    en: "A – Z",
+    hi: "A – Z",
+    mr: "A – Z",
+  },
+  "dash.filterAll": { en: "All", hi: "सभी", mr: "सर्व" },
+  "dash.filterCentral": { en: "Central", hi: "केंद्र", mr: "केंद्र" },
+  "dash.filterMaharashtra": { en: "Maharashtra", hi: "महाराष्ट्र", mr: "महाराष्ट्र" },
+  "dash.filterDisability": { en: "Disability", hi: "दिव्यांगजन", mr: "दिव्यांग" },
+  "dash.filterEducation": { en: "Education", hi: "शिक्षा", mr: "शिक्षण" },
+  "dash.filterFarmers": { en: "Farmers", hi: "किसान", mr: "शेतकरी" },
+  "dash.filterWomen": { en: "Women", hi: "महिलाएँ", mr: "महिला" },
+  "dash.viewDetails": {
+    en: "View details",
+    hi: "विवरण देखें",
+    mr: "तपशील पहा",
+  },
+  "dash.apply": {
+    en: "Apply",
+    hi: "आवेदन करें",
+    mr: "अर्ज करा",
+  },
+  "dash.noMatchesTitle": {
+    en: "No schemes match these filters",
+    hi: "इन फ़िल्टर से कोई योजना नहीं मिली",
+    mr: "या फिल्टरनुसार कोणतीही योजना सापडली नाही",
+  },
+  "dash.noMatchesBody": {
+    en: "Try clearing your search or switching back to all schemes.",
+    hi: "खोज साफ़ करें या सभी योजनाओं पर लौटें।",
+    mr: "शोध साफ करा किंवा सर्व योजनांवर परत जा.",
+  },
+  "dash.resetFilters": {
+    en: "Reset filters",
+    hi: "फ़िल्टर रीसेट करें",
+    mr: "फिल्टर रीसेट करा",
+  },
+  "dash.profileLabel": {
+    en: "Profile",
+    hi: "प्रोफ़ाइल",
+    mr: "प्रोफाइल",
+  },
+  "dash.quickEdit": {
+    en: "Quick edit",
+    hi: "त्वरित संपादन",
+    mr: "त्वरित बदल",
+  },
+  "detail.backToDashboard": {
+    en: "All schemes",
+    hi: "सभी योजनाएँ",
+    mr: "सर्व योजना",
+  },
+  "detail.overviewHeading": {
+    en: "About this scheme",
+    hi: "इस योजना के बारे में",
+    mr: "या योजनेबद्दल",
+  },
+  "detail.eligibilityHeading": {
+    en: "Eligibility criteria",
+    hi: "पात्रता मापदंड",
+    mr: "पात्रता निकष",
+  },
+  "detail.eligibilityScore": {
+    en: "{passed} of {total} rules matched for your profile",
+    hi: "आपकी प्रोफ़ाइल के अनुसार {total} में से {passed} नियम पूरे",
+    mr: "तुमच्या प्रोफाइलनुसार {total} पैकी {passed} नियम पूर्ण",
+  },
+  "detail.documentsHeading": {
+    en: "Required documents (in order)",
+    hi: "आवश्यक दस्तावेज़ (क्रम से)",
+    mr: "आवश्यक कागदपत्रे (क्रमाने)",
+  },
+  "detail.stepsHeading": {
+    en: "Steps to apply",
+    hi: "आवेदन करने के चरण",
+    mr: "अर्ज करण्याची प्रक्रिया",
+  },
+  "detail.videoHeading": {
+    en: "Video walkthrough",
+    hi: "वीडियो मार्गदर्शन",
+    mr: "व्हिडिओ मार्गदर्शन",
+  },
+  "detail.playVideo": {
+    en: "Play tutorial video",
+    hi: "ट्यूटोरियल वीडियो चलाएँ",
+    mr: "मार्गदर्शन व्हिडिओ पहा",
+  },
+  "detail.watchOnYoutube": {
+    en: "Watch step-by-step tutorials on YouTube",
+    hi: "YouTube पर चरण-दर-चरण वीडियो देखें",
+    mr: "YouTube वर सविस्तर व्हिडिओ पहा",
+  },
+  "detail.applyOfficial": {
+    en: "Apply on official portal",
+    hi: "आधिकारिक पोर्टल पर आवेदन करें",
+    mr: "अधिकृत पोर्टलवर अर्ज करा",
+  },
+  "detail.checkInCopilot": {
+    en: "Verify in Co-Pilot",
+    hi: "सह-सलाहकार में जाँचें",
+    mr: "सह-सल्लागारात तपासा",
+  },
+  "detail.department": {
+    en: "Department",
+    hi: "विभाग",
+    mr: "विभाग",
+  },
+  "detail.applicationMode": {
+    en: "Application mode",
+    hi: "आवेदन माध्यम",
+    mr: "अर्ज पद्धत",
+  },
+  "detail.deadline": {
+    en: "Deadline",
+    hi: "अंतिम तिथि",
+    mr: "अंतिम मुदत",
+  },
+  "detail.notFoundTitle": {
+    en: "Scheme not found",
+    hi: "योजना नहीं मिली",
+    mr: "योजना सापडली नाही",
+  },
+  "detail.notFoundBody": {
+    en: "This scheme may have been archived or moved. Browse all verified schemes on your dashboard.",
+    hi: "यह योजना हटाई गई या उपलब्ध नहीं है। डैशबोर्ड पर सभी सत्यापित योजनाएँ देखें।",
+    mr: "ही योजना उपलब्ध नाही. डॅशबोर्डवर सर्व पडताळलेल्या योजना पहा.",
+  },
+
   // Co-Pilot Workspace Redesign (History, Welcome, Trace, Question Card)
   "history.toggle": {
     en: "Chat history",

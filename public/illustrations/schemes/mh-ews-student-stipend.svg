@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="paperBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FAF7ED"/>
+      <stop offset="100%" stop-color="#ECEFE0"/>
+    </linearGradient>
+    <linearGradient id="goldSeal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F7D577"/>
+      <stop offset="100%" stop-color="#E2A438"/>
+    </linearGradient>
+    <linearGradient id="ribbonGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D46E4B"/>
+      <stop offset="100%" stop-color="#A84C2E"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#paperBg)"/>
+  <!-- Soft decorative arch & botanical backdrop -->
+  <circle cx="516" cy="112" r="88" fill="#E3EEDB"/>
+  <circle cx="118" cy="272" r="76" fill="#F5E5BF" opacity="0.7"/>
+
+  <!-- Botanical leaves framing the certificate -->
+  <g transform="translate(464 138)">
+    <path d="M24 148 Q54 90 96 42" stroke="#4D703A" stroke-width="3" stroke-linecap="round"/>
+    <path d="M46 112 C22 92 22 64 46 58 C62 74 60 98 46 112 Z" fill="#6F9450"/>
+    <path d="M68 82 C98 76 112 52 94 36 C74 46 64 64 68 82 Z" fill="#8BB167"/>
+    <path d="M36 146 C68 140 88 118 76 96 C54 108 38 126 36 146 Z" fill="#4D703A"/>
+  </g>
+
+  <!-- Ground shadow under certificate -->
+  <ellipse cx="302" cy="296" rx="188" ry="12" fill="#2F4026" opacity="0.14"/>
+
+  <!-- Layered Official Scholarship Certificate -->
+  <g transform="translate(114 60)">
+    <rect x="14" y="14" width="346" height="222" rx="22" fill="#DCE6D0"/>
+    <rect width="346" height="222" rx="22" fill="#FFFFFF" stroke="#C9D7BC" stroke-width="2.5"/>
+    <!-- Decorative inner frame -->
+    <rect x="14" y="14" width="318" height="194" rx="14" stroke="#E5EEDB" stroke-width="2" stroke-dasharray="6 4"/>
+    <!-- Header Bar -->
+    <rect x="34" y="34" width="164" height="16" rx="8" fill="#3B552E"/>
+    <rect x="34" y="64" width="244" height="10" rx="5" fill="#C4D4B4"/>
+    <rect x="34" y="84" width="214" height="10" rx="5" fill="#DCE6D3"/>
+    <rect x="34" y="104" width="176" height="10" rx="5" fill="#DCE6D3"/>
+    <!-- Stipend Amount Pill -->
+    <rect x="34" y="136" width="144" height="44" rx="14" fill="#EEF5E7" stroke="#C9DABC" stroke-width="1.5"/>
+    <circle cx="58" cy="158" r="13" fill="#4C6E3A"/>
+    <text x="58" y="164" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" font-weight="700" fill="#FFFFFF">₹</text>
+    <rect x="80" y="149" width="76" height="8" rx="4" fill="#3B552E"/>
+    <rect x="80" y="162" width="54" height="6" rx="3" fill="#89A86D"/>
+    <!-- Gold Verified Seal & Ribbon -->
+    <g transform="translate(242 126)">
+      <path d="M22 44 L10 92 L32 76 L54 92 L42 44 Z" fill="url(#ribbonGrad)"/>
+      <circle cx="32" cy="36" r="32" fill="url(#goldSeal)" stroke="#FFFFFF" stroke-width="3"/>
+      <circle cx="32" cy="36" r="22" fill="#FBE397"/>
+      <path d="M22 36 L29 43 L44 28" stroke="#364F29" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+
+  <!-- Minimalist Fountain Pen resting diagonally -->
+  <g transform="translate(442 252) rotate(-22)">
+    <rect x="0" y="0" width="96" height="12" rx="6" fill="#324429"/>
+    <polygon points="0,0 -16,6 0,12" fill="#E9B854"/>
+    <rect x="64" y="2" width="18" height="3" rx="1.5" fill="#F4C764"/>
+  </g>
+</svg>

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="sgSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#EEF4EC"/>
+      <stop offset="100%" stop-color="#FAF6EA"/>
+    </linearGradient>
+    <linearGradient id="roofGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D67652"/>
+      <stop offset="100%" stop-color="#AD5233"/>
+    </linearGradient>
+    <linearGradient id="passbookGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#53753F"/>
+      <stop offset="100%" stop-color="#355028"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#sgSky)"/>
+  <circle cx="144" cy="96" r="40" fill="#F5CB69" opacity="0.85"/>
+  <path d="M0 248 Q190 212 390 242 T640 226 V360 H0 Z" fill="#C9DAB2"/>
+  <path d="M0 286 Q240 268 480 284 T640 278 V360 H0 Z" fill="#A9C389" opacity="0.6"/>
+
+  <!-- Ground Shadows -->
+  <ellipse cx="218" cy="296" rx="116" ry="11" fill="#2D4023" opacity="0.18"/>
+  <ellipse cx="456" cy="284" rx="92" ry="10" fill="#2D4023" opacity="0.18"/>
+
+  <!-- Warm Indian Cottage Home with Courtyard Plant -->
+  <g transform="translate(94 82)">
+    <!-- Chimney -->
+    <rect x="164" y="18" width="24" height="44" rx="4" fill="#9A4D33"/>
+    <!-- House Wall -->
+    <rect x="28" y="84" width="192" height="126" rx="12" fill="#FFFFFF" stroke="#D1DEC4" stroke-width="2.5"/>
+    <!-- Terracotta Roof -->
+    <path d="M4 90 L124 8 L244 90 H4 Z" fill="url(#roofGrad)"/>
+    <path d="M18 90 L124 18 L230 90" stroke="#F8E5C5" stroke-width="2.5" opacity="0.55" fill="none"/>
+    <!-- Arched Wooden Door -->
+    <path d="M98 210 V146 C98 132 150 132 150 146 V210 Z" fill="#4A6B38"/>
+    <circle cx="140" cy="176" r="4" fill="#F4C764"/>
+    <!-- Windows with warm indoor glow -->
+    <rect x="46" y="114" width="36" height="36" rx="8" fill="#FAF0CF" stroke="#C8D7B9" stroke-width="2"/>
+    <line x1="64" y1="114" x2="64" y2="150" stroke="#C8D7B9" stroke-width="2"/>
+    <line x1="46" y1="132" x2="82" y2="132" stroke="#C8D7B9" stroke-width="2"/>
+    <rect x="166" y="114" width="36" height="36" rx="8" fill="#FAF0CF" stroke="#C8D7B9" stroke-width="2"/>
+    <line x1="184" y1="114" x2="184" y2="150" stroke="#C8D7B9" stroke-width="2"/>
+    <line x1="166" y1="132" x2="202" y2="132" stroke="#C8D7B9" stroke-width="2"/>
+    <!-- Porch Bush -->
+    <path d="M-8 210 C-6 184 22 178 36 196 C46 184 68 188 72 210 Z" fill="#638748"/>
+  </g>
+
+  <!-- Monthly DBT Passbook & Verified Support Card -->
+  <g transform="translate(364 102)">
+    <rect x="10" y="10" width="184" height="164" rx="22" fill="#DCE6D0"/>
+    <rect width="184" height="164" rx="22" fill="url(#passbookGrad)"/>
+    <rect x="16" y="18" width="152" height="62" rx="14" fill="#FAF8F0"/>
+    <circle cx="48" cy="49" r="18" fill="#F4C55D"/>
+    <text x="48" y="56" text-anchor="middle" font-family="system-ui,sans-serif" font-size="20" font-weight="700" fill="#2E4427">₹</text>
+    <rect x="76" y="38" width="76" height="9" rx="4.5" fill="#3C582F"/>
+    <rect x="76" y="53" width="54" height="7" rx="3.5" fill="#B5C9A3"/>
+    <!-- Monthly Transfer Progress Bars -->
+    <rect x="20" y="98" width="144" height="10" rx="5" fill="#9BB980"/>
+    <rect x="20" y="118" width="112" height="10" rx="5" fill="#77985F"/>
+    <circle cx="150" cy="136" r="14" fill="#F4C55D"/>
+    <path d="M144 136 L148.5 140.5 L157 131.5" stroke="#2E4427" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>
