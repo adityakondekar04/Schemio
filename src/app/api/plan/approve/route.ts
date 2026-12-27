@@ -1,6 +1,8 @@
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { timingSafeEqualHex } from "@/lib/auth/crypto";
+import { mergeProfilePatch, type StoredPreferences } from "@/lib/auth/schemas";
+import { factsToProfilePatch } from "@/lib/facts/factsToProfile";
 import { getSessionUser } from "@/lib/auth/session";
 import { hydrateChatState } from "@/lib/chat/state";
 import { withAdvisoryLock } from "@/lib/db/locks";
@@ -165,6 +167,47 @@ export async function POST(req: Request) {
         status: "approved",
       },
     });
+
+    // Persist explicitly approved self-profile facts back into UserProfile so
+    // future chats and Dashboard remember verified facts automatically.
+    const ownerUserId = session.userId ?? user?.id ?? null;
+    if (ownerUserId && !hydrated.caregiverMode) {
+      const profilePatch = factsToProfilePatch(cleanFacts);
+      if (Object.keys(profilePatch).length > 0) {
+        const existingProfileRow = await tx.userProfile.findUnique({
+          where: { userId: ownerUserId },
+          select: { profileJson: true, preferencesJson: true },
+        });
+        if (existingProfileRow) {
+          const existingProfile =
+            existingProfileRow.profileJson &&
+            typeof existingProfileRow.profileJson === "object" &&
+            !Array.isArray(existingProfileRow.profileJson)
+              ? (existingProfileRow.profileJson as Record<string, unknown>)
+              : {};
+          const existingPrefs =
+            existingProfileRow.preferencesJson &&
+            typeof existingProfileRow.preferencesJson === "object" &&
+            !Array.isArray(existingProfileRow.preferencesJson)
+              ? (existingProfileRow.preferencesJson as Partial<StoredPreferences>)
+              : {};
+          const mergedProfile = mergeProfilePatch(
+            existingProfile,
+            existingPrefs,
+            profilePatch
+          );
+          await tx.userProfile.update({
+            where: { userId: ownerUserId },
+            data: {
+              profileJson: mergedProfile.profile as Prisma.InputJsonValue,
+              preferencesJson:
+                mergedProfile.preferences as unknown as Prisma.InputJsonValue,
+              version: { increment: 1 },
+            },
+          });
+        }
+      }
+    }
 
     return {
       kind: "created" as const,
