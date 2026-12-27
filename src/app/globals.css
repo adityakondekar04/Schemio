@@ -970,3 +970,64 @@ body {
 .skip-link:focus-visible {
   inset-block-start: 1rem;
 }
+
+/* =========================================================================
+   Verified Action Plan — Scoped Print / Save-as-PDF Stylesheet (Shift 07)
+   ========================================================================= */
+@page {
+  size: A4;
+  margin: 16mm;
+}
+
+@media print {
+  :root,
+  html,
+  body {
+    color-scheme: light !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: var(--font-jakarta), var(--font-devanagari), sans-serif !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .plan-print .no-print,
+  .no-print {
+    display: none !important;
+  }
+
+  .plan-print {
+    color-scheme: light !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+
+  .plan-print * {
+    color: #111111 !important;
+    box-shadow: none !important;
+  }
+
+  .plan-print .plan-section {
+    background: #ffffff !important;
+    border-color: #d4d4d4 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .plan-print .plan-step {
+    background: #ffffff !important;
+    border-color: #d4d4d4 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .plan-print a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-weight: 400;
+    font-size: 0.72em;
+    color: #333333 !important;
+    word-break: break-all;
+  }
+}
