@@ -28,6 +28,7 @@ import { limit } from "@/lib/rate-limit";
 import { getActiveSchemes, getDocumentDag } from "@/lib/schemes/repository";
 import {
   UserProfileFactsSchema,
+  VALID_FACT_KEYS,
   type FactKey,
   type UserProfileFacts,
 } from "@/lib/types/facts";
@@ -53,6 +54,10 @@ const ChatTurnSchema = z
       .max(2000, "message must be 2000 characters or fewer.")
       .optional(),
     directFactPatch: UserProfileFactsSchema.optional(),
+    removeFacts: z.array(z.string().trim().min(1)).max(30).optional(),
+    skipFact: z.string().trim().min(1).optional(),
+    language: z.enum(["en", "hi", "mr"]).optional(),
+    caregiverMode: z.boolean().optional(),
     verified: z.boolean().optional(),
     requestReview: z.boolean().optional(),
   })
@@ -61,10 +66,14 @@ const ChatTurnSchema = z
       Boolean(data.message) ||
       (data.directFactPatch !== undefined &&
         Object.keys(data.directFactPatch).length > 0) ||
+      (data.removeFacts !== undefined && data.removeFacts.length > 0) ||
+      Boolean(data.skipFact) ||
+      data.language !== undefined ||
+      data.caregiverMode !== undefined ||
       data.requestReview === true,
     {
       message:
-        "Provide at least one of `message`, non-empty `directFactPatch`, or `requestReview`.",
+        "Provide at least one of `message`, non-empty `directFactPatch`, `removeFacts`, `skipFact`, `language`, `caregiverMode`, or `requestReview`.",
     }
   );
 
@@ -149,8 +158,17 @@ export async function POST(req: Request) {
     return parsed.response;
   }
 
-  const { sessionId, message, directFactPatch, verified, requestReview } =
-    parsed.data;
+  const {
+    sessionId,
+    message,
+    directFactPatch,
+    removeFacts,
+    skipFact,
+    language,
+    caregiverMode,
+    verified,
+    requestReview,
+  } = parsed.data;
 
   // 1. Pre-load session & verify ownership before invoking external NLU
   const initialSession = await prisma.session.findUnique({
@@ -201,12 +219,15 @@ export async function POST(req: Request) {
   let mode: "qwen" | "mock" = process.env.QWEN_API_KEY?.trim() ? "qwen" : "mock";
 
   if (message) {
+    const effectiveLanguage = language ?? initialState.language;
+    const effectiveCaregiverMode = caregiverMode ?? initialState.caregiverMode;
+
     try {
       const extraction = await extractFactsFromMessage({
         userMessage: message,
-        caregiverMode: initialState.caregiverMode,
+        caregiverMode: effectiveCaregiverMode,
         knownFacts: initialState.facts,
-        language: initialState.language,
+        language: effectiveLanguage,
       });
       extractedFacts = extraction.facts;
       extractedEvidence = extraction.evidence;
@@ -246,6 +267,14 @@ export async function POST(req: Request) {
 
     const nowIso = new Date().toISOString();
     let state = hydrateChatState(lockedSession);
+    if (language !== undefined) {
+      state = { ...state, language };
+    }
+    if (caregiverMode !== undefined) {
+      state = { ...state, caregiverMode };
+    }
+
+    const appliedFacts: Partial<UserProfileFacts> = {};
 
     if (message && !extractionFailed && Object.keys(extractedFacts).length > 0) {
       const mergedLlm = mergeFacts(state, extractedFacts, "llm_extracted", {
@@ -254,6 +283,7 @@ export async function POST(req: Request) {
         updatedAt: nowIso,
       });
       state = mergedLlm.nextState;
+      Object.assign(appliedFacts, mergedLlm.appliedFacts);
     }
 
     if (directFactPatch && Object.keys(directFactPatch).length > 0) {
@@ -262,11 +292,68 @@ export async function POST(req: Request) {
         updatedAt: nowIso,
       });
       state = mergedPatch.nextState;
+      Object.assign(appliedFacts, mergedPatch.appliedFacts);
     }
+
+    // Apply explicit fact removals (user clicked X on a fact chip)
+    let workingAsked: FactKey[] = [...state.asked];
+    if (removeFacts && removeFacts.length > 0) {
+      const nextFacts = { ...state.facts };
+      const nextProvenance = { ...state.provenance };
+      const removedSet = new Set<FactKey>();
+      for (const rawKey of removeFacts) {
+        if (!VALID_FACT_KEYS.has(rawKey)) continue;
+        const factKey = rawKey as FactKey;
+        delete nextFacts[factKey];
+        delete nextProvenance[factKey];
+        removedSet.add(factKey);
+      }
+      if (removedSet.size > 0) {
+        state = {
+          ...state,
+          facts: nextFacts,
+          provenance: nextProvenance,
+        };
+        workingAsked = workingAsked.filter((k) => !removedSet.has(k));
+      }
+    }
+
+    // Mark "Not sure" skipped facts as asked only (no fact value recorded)
+    const validSkipFact =
+      skipFact && VALID_FACT_KEYS.has(skipFact)
+        ? (skipFact as FactKey)
+        : undefined;
+    if (validSkipFact && !workingAsked.includes(validSkipFact)) {
+      workingAsked.push(validSkipFact);
+    }
+
+    const isPreferenceOnlyUpdate =
+      !message &&
+      !directFactPatch &&
+      (!removeFacts || removeFacts.length === 0) &&
+      !validSkipFact &&
+      !requestReview;
 
     // 4. Deterministic rule evaluation (Qwen never touches verdict or schemes)
     const schemesEval = evaluateSchemes(state.facts, activeSchemes);
     const pivots = findPivots(schemesEval, activeSchemes);
+
+    // On preference-only updates (language / caregiver toggle), keep the
+    // currently active question's fact eligible so it re-phrases instead of
+    // skipping ahead to a different question.
+    const prevSnapshot = lockedSession.evaluationSnapshotJson as {
+      nextQuestion?: { fact?: string } | null;
+    } | null;
+    const prevActiveFact =
+      prevSnapshot?.nextQuestion?.fact &&
+      VALID_FACT_KEYS.has(prevSnapshot.nextQuestion.fact)
+        ? (prevSnapshot.nextQuestion.fact as FactKey)
+        : undefined;
+
+    const askedForSelection =
+      isPreferenceOnlyUpdate && prevActiveFact
+        ? workingAsked.filter((k) => k !== prevActiveFact)
+        : workingAsked;
 
     // 5. Select at most 1 highest-info-gain follow-up question
     const [selectedQuestion] = selectNextQuestions(
@@ -275,15 +362,15 @@ export async function POST(req: Request) {
       questionBank,
       {
         max: 1,
-        asked: state.asked,
+        asked: askedForSelection,
       }
     );
 
     const nextAsked: FactKey[] = selectedQuestion
-      ? state.asked.includes(selectedQuestion.fact)
-        ? [...state.asked]
-        : [...state.asked, selectedQuestion.fact]
-      : [...state.asked];
+      ? workingAsked.includes(selectedQuestion.fact)
+        ? [...workingAsked]
+        : [...workingAsked, selectedQuestion.fact]
+      : [...workingAsked];
 
     const readyForReview = computeReadyForReview(
       schemesEval,
@@ -299,31 +386,42 @@ export async function POST(req: Request) {
           })
         : undefined;
 
+    const nextQuestionPayload = formattedNext
+      ? {
+          fact: formattedNext.fact,
+          prompt: formattedNext.prompt,
+          chips: formattedNext.chips,
+          why: formattedNext.whyText,
+        }
+      : null;
+
     const updatedMessages: ChatMessage[] = [...state.messages];
-    if (message) {
+    if (!isPreferenceOnlyUpdate) {
+      if (message) {
+        updatedMessages.push({
+          role: "user",
+          content: message,
+          timestamp: nowIso,
+        });
+      } else if (directFactPatch) {
+        updatedMessages.push({
+          role: "user",
+          content: `[Updated facts: ${Object.keys(directFactPatch).join(", ")}]`,
+          timestamp: nowIso,
+          factPatch: directFactPatch,
+        });
+      }
+
+      const assistantReply = formattedNext
+        ? formattedNext.prompt
+        : buildReviewReadyMessage(state.language);
+
       updatedMessages.push({
-        role: "user",
-        content: message,
+        role: "assistant",
+        content: assistantReply,
         timestamp: nowIso,
-      });
-    } else if (directFactPatch) {
-      updatedMessages.push({
-        role: "user",
-        content: `[Updated facts: ${Object.keys(directFactPatch).join(", ")}]`,
-        timestamp: nowIso,
-        factPatch: directFactPatch,
       });
     }
-
-    const assistantReply = formattedNext
-      ? formattedNext.prompt
-      : buildReviewReadyMessage(state.language);
-
-    updatedMessages.push({
-      role: "assistant",
-      content: assistantReply,
-      timestamp: nowIso,
-    });
 
     const cappedMessages = trimMessages(updatedMessages);
 
@@ -331,6 +429,7 @@ export async function POST(req: Request) {
       asked: nextAsked,
       schemes: schemesEval,
       pivots,
+      nextQuestion: nextQuestionPayload,
       readyForReview,
       mode,
       updatedAt: nowIso,
@@ -339,6 +438,8 @@ export async function POST(req: Request) {
     await tx.session.update({
       where: { id: sessionId },
       data: {
+        language: state.language,
+        caregiverMode: state.caregiverMode,
         factsJson: state.facts as Prisma.InputJsonValue,
         provenanceJson: state.provenance as unknown as Prisma.InputJsonValue,
         messagesJson: cappedMessages as unknown as Prisma.InputJsonValue,
@@ -348,20 +449,16 @@ export async function POST(req: Request) {
 
     return {
       sessionId,
+      language: state.language,
+      caregiverMode: state.caregiverMode,
       extractedFacts,
+      appliedFacts,
       mergedFacts: state.facts,
+      provenance: state.provenance,
+      asked: nextAsked,
       schemes: schemesEval,
       pivots,
-      ...(formattedNext
-        ? {
-            nextQuestion: {
-              fact: formattedNext.fact,
-              prompt: formattedNext.prompt,
-              chips: formattedNext.chips,
-              why: formattedNext.whyText,
-            },
-          }
-        : {}),
+      ...(nextQuestionPayload ? { nextQuestion: nextQuestionPayload } : {}),
       needsConfirmation,
       extractionFailed,
       readyForReview,
