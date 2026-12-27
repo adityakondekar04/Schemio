@@ -50,6 +50,7 @@ export async function GET() {
       where: { id: user.id },
       select: {
         email: true,
+        phoneE164: true,
         createdAt: true,
         passwordHash: true,
         googleSub: true,
@@ -62,16 +63,27 @@ export async function GET() {
     ...DEFAULT_PREFERENCES,
     ...asPlainObject(record.preferencesJson),
   };
+  const resolvedPhone =
+    accountMeta?.phoneE164 ??
+    (typeof profile.phone === "string" && profile.phone.trim()
+      ? profile.phone.trim()
+      : null);
 
   return ok({
     user,
     account: {
       email: accountMeta?.email ?? user.email,
+      phoneE164: resolvedPhone,
+      needsPhone: !resolvedPhone,
       createdAt: accountMeta?.createdAt.toISOString(),
       hasPassword: Boolean(accountMeta?.passwordHash),
       googleLinked: Boolean(accountMeta?.googleSub),
     },
-    profile: { name: user.name, ...profile },
+    profile: {
+      name: user.name,
+      ...(resolvedPhone ? { phone: resolvedPhone } : {}),
+      ...profile,
+    },
     preferences,
     version: record.version,
     updatedAt: record.updatedAt.toISOString(),
@@ -161,11 +173,18 @@ export async function PUT(req: Request) {
       };
     }
 
-    // Keep User.name in sync when the user updates their display name
+    // Keep User.name and User.phoneE164 in sync when updated on /profile
+    const userUpdates: { name?: string; phoneE164?: string | null } = {};
     if (patchFields.name && patchFields.name !== user.name) {
+      userUpdates.name = patchFields.name;
+    }
+    if (patchFields.phone !== undefined) {
+      userUpdates.phoneE164 = patchFields.phone;
+    }
+    if (Object.keys(userUpdates).length > 0) {
       await tx.user.update({
         where: { id: user.id },
-        data: { name: patchFields.name },
+        data: userUpdates,
       });
     }
 

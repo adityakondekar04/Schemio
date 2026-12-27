@@ -6,23 +6,45 @@ import {
 } from "@/lib/auth/schemas";
 
 describe("SignUpSchema", () => {
-  it("trims and lowercases email and accepts valid input", () => {
+  it("trims and lowercases email, normalizes phone to E.164, and accepts valid input", () => {
     const parsed = SignUpSchema.safeParse({
       name: "  Asha Patil  ",
       email: "  ASHA@Example.COM  ",
+      phone: "98765 43210",
       password: "strong-password-123",
     });
     expect(parsed.success).toBe(true);
     if (parsed.success) {
       expect(parsed.data.name).toBe("Asha Patil");
       expect(parsed.data.email).toBe("asha@example.com");
+      expect(parsed.data.phone).toBe("+919876543210");
     }
+  });
+
+  it("rejects missing or invalid phone number on sign-up", () => {
+    expect(
+      SignUpSchema.safeParse({
+        name: "Asha",
+        email: "asha@example.com",
+        password: "strong-password-123",
+      }).success
+    ).toBe(false);
+
+    expect(
+      SignUpSchema.safeParse({
+        name: "Asha",
+        email: "asha@example.com",
+        phone: "12345",
+        password: "strong-password-123",
+      }).success
+    ).toBe(false);
   });
 
   it("rejects password longer than 72 UTF-8 bytes", () => {
     const parsed = SignUpSchema.safeParse({
       name: "Asha",
       email: "asha@example.com",
+      phone: "+919876543210",
       password: "x".repeat(73),
     });
     expect(parsed.success).toBe(false);
@@ -104,5 +126,22 @@ describe("mergeProfilePatch", () => {
     expect(result.profile.ownsFourWheeler).toBe(false);
     expect(result.profile.hasAadhaar).toBe(true);
     expect(result.profile.hasUdidCard).toBe(false);
+  });
+
+  it("normalizes valid phone updates, rejects invalid phone strings, and clears empty phone", () => {
+    const valid = ProfilePatchSchema.safeParse({ phone: "09876543210" });
+    expect(valid.success).toBe(true);
+    if (valid.success) {
+      expect(valid.data.phone).toBe("+919876543210");
+    }
+
+    const cleared = ProfilePatchSchema.safeParse({ phone: "" });
+    expect(cleared.success).toBe(true);
+    if (cleared.success) {
+      expect(cleared.data.phone).toBeNull();
+    }
+
+    const invalid = ProfilePatchSchema.safeParse({ phone: "not-a-phone" });
+    expect(invalid.success).toBe(false);
   });
 });
