@@ -36,6 +36,9 @@
 
   /* Semantic Role Tokens via light-dark() */
   --color-bg-canvas: light-dark(var(--sage-150), var(--night-900));
+  --color-bg-base: light-dark(#fafaf5, #0e1613);
+  --color-bg-rail: light-dark(#f3f4ec, #111b17);
+  --color-bg-elevated: light-dark(#ffffff, #16231e);
   --color-bg-surface: light-dark(var(--sage-50), #141f1b);
   --color-bg-chatbox: light-dark(#ffffff, #15221d);
   --color-bg-surface-muted: light-dark(
@@ -103,13 +106,21 @@
   --color-accent-muted: light-dark(var(--sage-500), #9eb289);
   --logo-primary: light-dark(var(--sage-700), var(--night-50));
   --logo-secondary: light-dark(var(--sage-500), #9eb289);
+  --color-border-hairline: light-dark(
+    rgba(56, 67, 43, 0.08),
+    rgba(226, 234, 218, 0.08)
+  );
   --color-border-subtle: light-dark(
+    rgba(56, 67, 43, 0.14),
+    rgba(226, 234, 218, 0.14)
+  );
+  --color-border-default: light-dark(
     rgba(56, 67, 43, 0.18),
     rgba(226, 234, 218, 0.18)
   );
   --color-border-strong: light-dark(
-    rgba(56, 67, 43, 0.42),
-    rgba(226, 234, 218, 0.42)
+    rgba(56, 67, 43, 0.36),
+    rgba(226, 234, 218, 0.36)
   );
   --color-focus-ring: light-dark(var(--sage-800), var(--night-100));
 
@@ -132,11 +143,11 @@
     0 2px 10px rgba(4, 8, 6, 0.35)
   );
   --shadow-chatbox: light-dark(
-    0 2px 6px rgba(27, 34, 20, 0.06),
-    0 20px 44px -12px rgba(27, 34, 20, 0.16)
+    0 2px 10px -2px rgba(27, 34, 20, 0.08),
+    0 8px 28px -8px rgba(0, 0, 0, 0.48)
   ), light-dark(
-    0 0 0 1px rgba(255, 255, 255, 0.65) inset,
-    0 24px 48px -12px rgba(0, 0, 0, 0.52)
+    0 0 0 1px rgba(255, 255, 255, 0.7) inset,
+    0 0 0 1px rgba(226, 234, 218, 0.06) inset
   );
   --shadow-popover: light-dark(
     0 4px 12px -2px rgba(27, 34, 20, 0.10),
@@ -156,6 +167,9 @@
 /* WCAG AAA High-Contrast Mode — distinct values for BOTH Light & Dark */
 [data-contrast="high"] {
   --color-bg-canvas: light-dark(#fafaf4, #070b0a);
+  --color-bg-base: light-dark(#ffffff, #070b0a);
+  --color-bg-rail: light-dark(#f5f5ee, #0b100e);
+  --color-bg-elevated: light-dark(#ffffff, #0e1613);
   --color-bg-surface: light-dark(#ffffff, #0c1210);
   --color-bg-chatbox: light-dark(#ffffff, #0c1210);
   --color-bg-surface-muted: light-dark(#ffffff, #0f1714);
@@ -171,7 +185,9 @@
 
   --color-accent-solid: light-dark(#182011, #ffffff);
   --color-accent-solid-hover: light-dark(#0d1209, #e6eadc);
+  --color-border-hairline: light-dark(#182011, #e6eadc);
   --color-border-subtle: light-dark(#182011, #e6eadc);
+  --color-border-default: light-dark(#182011, #e6eadc);
   --color-border-strong: light-dark(#11160c, #ffffff);
   --color-focus-ring: light-dark(#11160c, #ffffff);
 

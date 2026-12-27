@@ -70,4 +70,48 @@ describe("profileToFacts", () => {
     expect(minimal.facts.owns_four_wheeler).toBeUndefined();
     expect(minimal.facts.annual_family_income_inr).toBeUndefined();
   });
+
+  it("maps exact disability %, salariedSector, exclusions, and document readiness", () => {
+    const { facts, provenance } = profileToFacts({
+      name: "Vikas",
+      language: "en",
+      role: "self",
+      occupation: "salaried",
+      salariedSector: "salaried_govt",
+      annualIncomeInr: 195000,
+      isBpl: false,
+      ownsAgriculturalLand: true,
+      landHectares: 1.2,
+      hasDisability: true,
+      disabilityTier: "40",
+      disabilityPercentage: 65,
+      disabilityType: "visual",
+      ownsFourWheeler: false,
+      isIncomeTaxPayer: false,
+      hasGovtEmployeeInFamily: true,
+      receivingOtherStatePension: false,
+      monthsSinceLastAidReceived: 40,
+      hasAadhaar: true,
+      hasAadhaarBankSeeded: true,
+      hasUdidCard: false,
+      hasDisabilityCertificate: true,
+      hasIncomeCertificate: true,
+      hasDomicileCertificate: false,
+      hasRationCard: true,
+      hasCasteCertificate: false,
+    });
+
+    expect(facts.occupation).toBe("salaried_govt");
+    expect(provenance.occupation?.note).toBeUndefined();
+    expect(facts.annual_family_income_inr).toBe(195000);
+    expect(facts.disability_percentage).toBe(65);
+    expect(provenance.disability_percentage?.note).toBeUndefined();
+    expect(facts.disability_type).toBe("visual");
+    expect(facts.land_hectares).toBe(1.2);
+    expect(facts.has_govt_employee_in_family).toBe(true);
+    expect(facts.months_since_last_aid_received).toBe(40);
+    expect(facts.has_aadhaar_bank_seeded).toBe(true);
+    expect(facts.has_udid_card).toBe(false);
+    expect(facts.has_ration_card).toBe(true);
+  });
 });

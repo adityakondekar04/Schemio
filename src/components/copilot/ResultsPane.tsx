@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { AlertCircle, ArrowRight, RotateCcw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { AlertCircle, ArrowRight, ExternalLink, RotateCcw } from "lucide-react";
 import type { PivotRecommendation, SchemeEvaluation } from "@/lib/engine";
 import { t, type Lang } from "@/lib/i18n";
+import { getLocalizedSchemeName } from "@/lib/schemes/client";
 import type {
   FactKey,
   FactProvenanceMap,
@@ -12,12 +14,11 @@ import type {
 import type { SchemeRuleDocument } from "@/lib/types/rules";
 import {
   canProceedToReview,
-  type CopilotStarterChip,
+  computeVerdictCounts,
 } from "./copilot-state";
 import { FactsPanel } from "./FactsPanel";
 import { PivotsPanel } from "./PivotsPanel";
-import { StarterQuickChips } from "./QuickChips";
-import { SchemeList } from "./SchemeList";
+import { SchemeList, type SchemeFilter } from "./SchemeList";
 
 interface ResultsPaneProps {
   lang: Lang;
@@ -28,12 +29,12 @@ interface ResultsPaneProps {
   schemesLoading: boolean;
   schemesError: string | null;
   pivots: readonly PivotRecommendation[];
-  starterChips: readonly CopilotStarterChip[];
   readyForReview: boolean;
   busy: boolean;
+  highlightedSlug?: string | null;
+  onInspectScheme: (slug: string) => void;
   onEditFact: (fact: FactKey, value: unknown) => Promise<void>;
   onRemoveFact: (fact: FactKey) => Promise<void>;
-  onStarterSelect: (message: string) => Promise<void>;
   onReloadSchemes: () => Promise<void>;
 }
 
@@ -46,33 +47,83 @@ export function ResultsPane({
   schemesLoading,
   schemesError,
   pivots,
-  starterChips,
   readyForReview,
   busy,
+  highlightedSlug,
+  onInspectScheme,
   onEditFact,
   onRemoveFact,
-  onStarterSelect,
   onReloadSchemes,
 }: ResultsPaneProps) {
-  const hasFacts = Object.values(facts).some((v) => v !== undefined && v !== null);
+  const [filter, setFilter] = useState<SchemeFilter>("all");
   const canReview = canProceedToReview(readyForReview, schemes);
+  const counts = computeVerdictCounts(schemes);
 
-  const handleJumpToScheme = (slug: string) => {
-    const el = document.getElementById(`scheme-card-${slug}`);
-    if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
-    el.focus({ preventScroll: true });
-  };
+  // If a highlighted scheme is requested from chat/pivots, ensure filter doesn't hide it
+  useEffect(() => {
+    if (!highlightedSlug) return;
+    setFilter("all");
+  }, [highlightedSlug]);
+
+  const filterOptions: { key: SchemeFilter; label: string; count: number }[] = [
+    { key: "all", label: t(lang, "dossier.filterAll"), count: schemes.length },
+    {
+      key: "ELIGIBLE",
+      label: t(lang, "verdict.eligible"),
+      count: counts.eligible,
+    },
+    {
+      key: "INSUFFICIENT_INFO",
+      label: t(lang, "verdict.needsInfo"),
+      count: counts.needsInfo,
+    },
+    {
+      key: "INELIGIBLE",
+      label: t(lang, "verdict.ineligible"),
+      count: counts.ineligible,
+    },
+  ];
 
   return (
     <section
       aria-label={t(lang, "schemes.heading")}
-      className="flex h-full min-h-0 flex-col bg-[var(--color-bg-surface-muted)]/40"
+      className="flex h-full min-h-0 flex-col bg-[var(--color-bg-rail)]"
     >
-      {/* Independently scrollable results body */}
+      {/* Top verdict filter strip when evaluations exist */}
+      {schemes.length > 0 && (
+        <div className="shrink-0 border-b border-[var(--color-border-hairline)] px-4 py-2.5">
+          <div
+            role="group"
+            aria-label={t(lang, "schemes.heading")}
+            className="no-scrollbar flex items-center gap-1 overflow-x-auto"
+          >
+            {filterOptions.map((opt) => {
+              const active = filter === opt.key;
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setFilter(opt.key)}
+                  className={`schemio-btn inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[0.75rem] font-medium transition-colors ${
+                    active
+                      ? "bg-[var(--color-bg-elevated)] text-[var(--color-text-heading)] shadow-[var(--shadow-dash-surface)]"
+                      : "text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
+                  }`}
+                >
+                  <span>{opt.label}</span>
+                  <span className="tabular-nums opacity-70">{opt.count}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Independently scrollable dossier body */}
       <div
         tabIndex={0}
-        className="flex-1 min-h-0 space-y-5 overflow-y-auto overscroll-contain px-4 py-5 focus:outline-none sm:px-6"
+        className="flex-1 min-h-0 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 focus:outline-none"
       >
         <FactsPanel
           lang={lang}
@@ -95,7 +146,7 @@ export function ResultsPane({
             <button
               type="button"
               onClick={() => void onReloadSchemes()}
-              className="schemio-btn inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-[var(--color-text-error)]/40 bg-[var(--color-bg-surface)] px-3 text-[0.75rem] font-semibold"
+              className="schemio-btn inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full border border-[var(--color-text-error)]/40 bg-[var(--color-bg-elevated)] px-3 text-[0.75rem] font-semibold"
             >
               <RotateCcw className="h-3 w-3" aria-hidden="true" />
               <span>{t(lang, "chat.retry")}</span>
@@ -103,17 +154,63 @@ export function ResultsPane({
           </div>
         )}
 
-        {!hasFacts && schemes.length === 0 ? (
-          <div className="space-y-4 rounded-2xl border border-dashed border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-5">
-            <p className="max-w-[46ch] text-[0.9375rem] leading-[1.55] text-[var(--color-text-secondary)]">
-              {t(lang, "chat.emptyHint")}
-            </p>
-            <StarterQuickChips
-              lang={lang}
-              chips={starterChips}
-              disabled={busy}
-              onSelect={(chip) => void onStarterSelect(chip.message)}
-            />
+        {schemes.length === 0 ? (
+          <div className="space-y-3">
+            <div className="space-y-1">
+              <h2 className="text-[0.8125rem] font-semibold text-[var(--color-text-heading)]">
+                {t(lang, "dossier.catalogTitle")}
+              </h2>
+              <p className="text-[0.75rem] leading-[1.5] text-[var(--color-text-secondary)]">
+                {t(lang, "dossier.catalogHint", {
+                  count: catalog.length || 9,
+                })}
+              </p>
+            </div>
+
+            {schemesLoading && catalog.length === 0 ? (
+              <div className="space-y-2" aria-hidden="true">
+                {[0, 1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="h-14 animate-pulse rounded-xl bg-[var(--color-bg-elevated)]"
+                  />
+                ))}
+              </div>
+            ) : (
+              <ul className="divide-y divide-[var(--color-border-hairline)] rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-elevated)]">
+                {catalog.map((doc) => (
+                  <li
+                    key={doc.slug}
+                    className="flex items-start justify-between gap-2.5 px-3.5 py-2.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-[0.8125rem] font-medium text-[var(--color-text-heading)]">
+                        {getLocalizedSchemeName(doc, lang)}
+                      </p>
+                      <p className="truncate text-[0.6875rem] text-[var(--color-text-secondary)]">
+                        {doc.level === "central"
+                          ? t(lang, "scheme.levelCentral")
+                          : doc.state ?? t(lang, "scheme.levelState")}
+                        {" · "}
+                        {doc.lastVerifiedDate}
+                      </p>
+                    </div>
+                    <a
+                      href={doc.officialPortalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${getLocalizedSchemeName(doc, lang)} — ${t(
+                        lang,
+                        "scheme.officialPortal"
+                      )}`}
+                      className="schemio-btn grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[var(--color-text-placeholder)] no-underline hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         ) : (
           <>
@@ -121,45 +218,35 @@ export function ResultsPane({
               lang={lang}
               pivots={pivots}
               catalog={catalog}
-              onJumpToScheme={handleJumpToScheme}
+              onJumpToScheme={onInspectScheme}
             />
             <SchemeList
               lang={lang}
               schemes={schemes}
               catalog={catalog}
               loading={schemesLoading}
+              filter={filter}
+              highlightedSlug={highlightedSlug}
             />
           </>
         )}
       </div>
 
-      {/* Sticky footer CTA */}
-      <footer className="shrink-0 border-t border-[var(--color-border-subtle)] bg-[var(--color-bg-base)] px-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3 sm:px-6">
-        <div className="flex flex-col items-stretch gap-1.5 sm:flex-row sm:items-center sm:justify-between">
-          {!canReview && (
-            <p className="text-[0.75rem] text-[var(--color-text-secondary)]">
-              {t(lang, "review.ctaHint")}
-            </p>
-          )}
-          {canReview ? (
-            <Link
-              href="/copilot/review"
-              className="schemio-btn ms-auto inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--color-accent-solid)] px-5 text-[0.875rem] font-semibold text-[var(--color-text-on-accent)] no-underline hover:opacity-95"
-            >
-              <span>{t(lang, "review.cta")}</span>
-              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-            </Link>
-          ) : (
-            <button
-              type="button"
-              disabled
-              className="ms-auto inline-flex min-h-11 cursor-not-allowed items-center justify-center gap-2 rounded-full bg-[var(--color-bg-surface-muted)] px-5 text-[0.875rem] font-semibold text-[var(--color-text-secondary)] opacity-70"
-            >
-              <span>{t(lang, "review.cta")}</span>
-              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-            </button>
-          )}
-        </div>
+      {/* Clean sticky footer CTA */}
+      <footer className="shrink-0 border-t border-[var(--color-border-hairline)] bg-[var(--color-bg-rail)] px-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] pt-3">
+        {canReview ? (
+          <Link
+            href="/copilot/review"
+            className="schemio-btn flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[var(--color-accent-solid)] px-4 text-[0.8125rem] font-semibold text-[var(--color-text-on-accent)] no-underline shadow-[var(--shadow-btn-primary)] hover:bg-[var(--color-accent-solid-hover)]"
+          >
+            <span>{t(lang, "review.cta")}</span>
+            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+          </Link>
+        ) : (
+          <p className="text-center text-[0.75rem] text-[var(--color-text-secondary)]">
+            {t(lang, "review.ctaHint")}
+          </p>
+        )}
       </footer>
     </section>
   );

@@ -28,11 +28,20 @@ export interface VoiceMicButtonProps {
   labels?: VoiceMicLabels;
 }
 
-let cachedVoiceEnabled: boolean | null = null;
+let cachedVoiceEnabled: { value: boolean; ts: number } | null = null;
 let inflightStatusPromise: Promise<boolean> | null = null;
+const VOICE_STATUS_ENABLED_TTL_MS = 5 * 60 * 1000;
+const VOICE_STATUS_DISABLED_TTL_MS = 15 * 1000;
 
 async function fetchVoiceEnabled(): Promise<boolean> {
-  if (cachedVoiceEnabled !== null) return cachedVoiceEnabled;
+  if (cachedVoiceEnabled !== null) {
+    const ttl = cachedVoiceEnabled.value
+      ? VOICE_STATUS_ENABLED_TTL_MS
+      : VOICE_STATUS_DISABLED_TTL_MS;
+    if (Date.now() - cachedVoiceEnabled.ts < ttl) {
+      return cachedVoiceEnabled.value;
+    }
+  }
   if (inflightStatusPromise) return inflightStatusPromise;
 
   inflightStatusPromise = fetch("/api/voice/status", { cache: "no-store" })
@@ -42,7 +51,7 @@ async function fetchVoiceEnabled(): Promise<boolean> {
         | { ok: true; data: { enabled?: boolean } }
         | null;
       const enabled = Boolean(json?.ok && json.data?.enabled);
-      cachedVoiceEnabled = enabled;
+      cachedVoiceEnabled = { value: enabled, ts: Date.now() };
       return enabled;
     })
     .catch(() => false)
@@ -65,7 +74,7 @@ export function VoiceMicButton({
 }: VoiceMicButtonProps) {
   const reduced = !!useReducedMotion();
   const [voiceEnabled, setVoiceEnabled] = useState<boolean | null>(
-    cachedVoiceEnabled
+    cachedVoiceEnabled?.value ?? null
   );
   const prevStateRef = useRef<RecorderState>("idle");
   const prevErrorRef = useRef<string | null>(null);

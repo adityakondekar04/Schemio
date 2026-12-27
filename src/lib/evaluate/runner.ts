@@ -24,6 +24,93 @@ import {
 import { QuestionsMapSchema, type QuestionsMap } from "@/lib/types/questions";
 import type { SchemeRuleDocument } from "@/lib/types/rules";
 
+export const DEFAULT_EVALUATE_DATE = new Date("2026-12-31T00:00:00.000Z");
+
+const ALLOWED_EVALUATION_KEYS = new Set([
+  "slug",
+  "version",
+  "verdict",
+  "passed",
+  "failed",
+  "unknown",
+]);
+
+export interface Assertion {
+  id: string;
+  label: string;
+  pass: boolean;
+  expected?: unknown;
+  actual?: unknown;
+}
+
+export interface SimulationStep {
+  step: number;
+  fact: FactKey;
+  prompt: string;
+  score: number;
+  blockedSchemes: string[];
+  oracleValue: unknown;
+  answered: boolean;
+}
+
+export interface CitationDetail {
+  schemeSlug: string;
+  predicateId: string;
+  outcome: "passed" | "hard_exclusion" | "fixable_gap";
+  clauseId: string;
+  summary: string;
+  sourceTitle: string;
+  sourceUrl: string;
+  verifiedDate: string;
+  unverified: boolean;
+}
+
+export interface PersonaResult {
+  personaId: string;
+  name: string;
+  description: string;
+  language: SupportedLanguage;
+  caregiverMode: boolean;
+  openingMessage: string;
+  facts: Partial<UserProfileFacts>;
+  expected: Record<string, Verdict>;
+  assertions: Assertion[];
+  passed: boolean;
+  questionsAsked: number;
+  maxQuestions: number;
+  simulationTrace: SimulationStep[];
+  citationCoverage: {
+    cited: number;
+    total: number;
+    unverified: number;
+    pct: number;
+  };
+  citations: CitationDetail[];
+  evaluations: SchemeEvaluation[];
+  plans: ActionPlan[];
+  pivots: CategorizedPivots;
+  trace: {
+    deterministicMatch: boolean;
+    zeroAiFields: boolean;
+    eligibleCount: number;
+    ineligibleCount: number;
+    insufficientInfoCount: number;
+  };
+}
+
+export interface EvaluateReport {
+  passed: number;
+  total: number;
+  assertionsPassed: number;
+  assertionsTotal: number;
+  avgQuestions: number;
+  citationCoveragePct: number;
+  unverifiedCitations: number;
+  generatedAt: string;
+  schemeCount: number;
+  results: PersonaResult[];
+}
+
 export interface FactBundleOptions {
   asked?: readonly FactKey[];
   maxQuestions?: number;
@@ -74,10 +161,13 @@ export interface PersonaSuiteMetrics {
   totalCitationChecks: number;
   passedCitationChecks: number;
   citationRecall: number;
+  avgQuestions: number;
+  citationCoveragePct: number;
+  unverifiedCitations: number;
   allPassed: boolean;
 }
 
-export interface PersonaSuiteReport {
+export interface PersonaSuiteReport extends EvaluateReport {
   evaluatedAt: string;
   schemeCount: number;
   metrics: PersonaSuiteMetrics;
@@ -158,21 +248,380 @@ export function evaluateFactBundle(
   };
 }
 
+function collectCitations(evaluations: readonly SchemeEvaluation[]): {
+  details: CitationDetail[];
+  cited: number;
+  total: number;
+  unverified: number;
+  pct: number;
+} {
+  const details: CitationDetail[] = [];
+  let cited = 0;
+  let total = 0;
+  let unverified = 0;
+
+  for (const ev of evaluations) {
+    const groups: Array<{
+      outcome: CitationDetail["outcome"];
+      items: SchemeEvaluation["passed"];
+    }> = [
+      { outcome: "passed", items: ev.passed },
+      { outcome: "hard_exclusion", items: ev.failed.hardExclusions },
+      { outcome: "fixable_gap", items: ev.failed.fixableGaps },
+    ];
+
+    for (const group of groups) {
+      for (const item of group.items) {
+        total += 1;
+        const c = item.predicate.citation;
+        const hasCitation =
+          Boolean(c?.sourceUrl?.trim()) && Boolean(c?.verifiedDate?.trim());
+        if (hasCitation) {
+          cited += 1;
+        }
+        const isUnverified = c?.unverified === true;
+        if (isUnverified) {
+          unverified += 1;
+        }
+        details.push({
+          schemeSlug: ev.slug,
+          predicateId: item.predicate.id,
+          outcome: group.outcome,
+          clauseId: c?.clauseId ?? "MISSING",
+          summary: c?.summary ?? "",
+          sourceTitle: c?.sourceTitle ?? "",
+          sourceUrl: c?.sourceUrl ?? "",
+          verifiedDate: c?.verifiedDate ?? "",
+          unverified: isUnverified,
+        });
+      }
+    }
+  }
+
+  const pct = total > 0 ? Math.round((cited / total) * 1000) / 10 : 100;
+  return { details, cited, total, unverified, pct };
+}
+
+function simulateQuestions(
+  persona: Persona,
+  schemes: readonly SchemeRuleDocument[],
+  questions: Readonly<QuestionsMap>
+): { steps: SimulationStep[]; askedCount: number } {
+  const currentFacts: Record<string, unknown> = {
+    ...(persona.openingFacts ?? persona.facts),
+  };
+  const asked: FactKey[] = [];
+  const steps: SimulationStep[] = [];
+  let askedCount = 0;
+
+  for (let loop = 0; loop < 5; loop += 1) {
+    const evals = evaluateSchemes(
+      currentFacts as Partial<UserProfileFacts>,
+      schemes
+    );
+    const next = selectNextQuestions(evals, schemes, questions, {
+      max: 1,
+      asked,
+    })[0];
+    if (!next) {
+      break;
+    }
+
+    asked.push(next.fact);
+    const hasOracleValue =
+      Object.prototype.hasOwnProperty.call(persona.facts, next.fact) &&
+      persona.facts[next.fact] !== undefined;
+    const oracleValue = hasOracleValue ? persona.facts[next.fact] : undefined;
+
+    if (hasOracleValue) {
+      currentFacts[next.fact] = oracleValue;
+      askedCount += 1;
+    }
+
+    const localized = formatQuestionForDisplay(next, schemes, {
+      language: persona.language,
+      caregiverMode: persona.caregiverMode,
+    });
+
+    steps.push({
+      step: loop + 1,
+      fact: next.fact,
+      prompt: localized.prompt,
+      score: next.score,
+      blockedSchemes: next.blockedSchemes,
+      oracleValue,
+      answered: hasOracleValue,
+    });
+
+    if (!hasOracleValue) {
+      // Stop once the simulator hits a fact outside the persona oracle
+      // rather than spinning through irrelevant remaining unknowns.
+      break;
+    }
+  }
+
+  return { steps, askedCount };
+}
+
+function getTransitivePrereqs(
+  docId: string,
+  docs: Readonly<DocumentsMap>
+): Set<string> {
+  const visited = new Set<string>();
+  const stack = [...(docs[docId]?.prerequisites ?? [])];
+  while (stack.length > 0) {
+    const cur = stack.pop()!;
+    if (visited.has(cur)) continue;
+    visited.add(cur);
+    for (const next of docs[cur]?.prerequisites ?? []) {
+      if (!visited.has(next)) stack.push(next);
+    }
+  }
+  return visited;
+}
+
+/**
+ * Verifies every Step-0 step precedes all unrelated non-Step-0 steps
+ * (allowing only its genuine DAG prerequisites, e.g. Aadhaar before
+ * Aadhaar-Bank Seeding, or Medical Assessment before UDID Card).
+ */
+function checkStepZeroOrdering(
+  plan: ActionPlan,
+  docs: Readonly<DocumentsMap>
+): boolean {
+  for (let i = 0; i < plan.steps.length; i += 1) {
+    const step = plan.steps[i]!;
+    if (!step.isStepZero) continue;
+    const prereqs = getTransitivePrereqs(step.docId, docs);
+    for (let j = 0; j < i; j += 1) {
+      const earlier = plan.steps[j]!;
+      if (!earlier.isStepZero && !prereqs.has(earlier.docId)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+function evaluatePersonaAssertions(
+  persona: Persona,
+  bundle: FactBundleResult,
+  schemes: readonly SchemeRuleDocument[],
+  docs: Readonly<DocumentsMap>,
+  questions: Readonly<QuestionsMap>
+): {
+  assertions: Assertion[];
+  verdictAssertions: PersonaAssertionResult[];
+  missingCitations: string[];
+  citationCoverage: ReturnType<typeof collectCitations>;
+  simulation: { steps: SimulationStep[]; askedCount: number };
+  deterministicMatch: boolean;
+  zeroAiFields: boolean;
+} {
+  const assertions: Assertion[] = [];
+  const verdictAssertions: PersonaAssertionResult[] = [];
+  const evalBySlug = new Map(bundle.evaluations.map((e) => [e.slug, e]));
+
+  // 1. Expected verdicts per scheme
+  for (const [slug, expected] of Object.entries(persona.expected)) {
+    const actual = evalBySlug.get(slug)?.verdict ?? "MISSING";
+    const pass = actual === expected;
+    verdictAssertions.push({ slug, expected, actual, passed: pass });
+    assertions.push({
+      id: `verdict:${slug}`,
+      label: `Verdict for ${slug}`,
+      pass,
+      expected,
+      actual,
+    });
+  }
+
+  // 2. Required clause citations (mustCite)
+  const citedIds = new Set<string>();
+  for (const ev of bundle.evaluations) {
+    for (const item of ev.passed) citedIds.add(item.predicate.id);
+    for (const item of ev.failed.hardExclusions) citedIds.add(item.predicate.id);
+    for (const item of ev.failed.fixableGaps) citedIds.add(item.predicate.id);
+  }
+  const missingCitations: string[] = [];
+  for (const mustCiteId of persona.mustCite) {
+    const pass = citedIds.has(mustCiteId);
+    if (!pass) {
+      missingCitations.push(mustCiteId);
+    }
+    assertions.push({
+      id: `cite:${mustCiteId}`,
+      label: `Cites clause ${mustCiteId}`,
+      pass,
+      expected: mustCiteId,
+      actual: pass ? mustCiteId : "MISSING",
+    });
+  }
+
+  // 3. Citation coverage across all evaluated passed/failed predicates === 100%
+  const citationCoverage = collectCitations(bundle.evaluations);
+  assertions.push({
+    id: "citations:coverage",
+    label: "100% citation coverage (sourceUrl + verifiedDate)",
+    pass: citationCoverage.cited === citationCoverage.total,
+    expected: `${citationCoverage.total}/${citationCoverage.total} (100%)`,
+    actual: `${citationCoverage.cited}/${citationCoverage.total} (${citationCoverage.pct}%)`,
+  });
+
+  // 4. Plan Step-0 ordering for every eligible scheme
+  for (const plan of Object.values(bundle.actionPlans)) {
+    const ordered = checkStepZeroOrdering(plan, docs);
+    assertions.push({
+      id: `plan:step0:${plan.slug}`,
+      label: `Step-0 documents precede unrelated non-Step-0 docs (${plan.slug})`,
+      pass: ordered,
+      expected: "Step-0 first",
+      actual: ordered ? "Step-0 first" : "Out of order",
+    });
+  }
+
+  // 5. Persona-specific contract assertions from Shift 09 spec
+  if (persona.id === "ramesh") {
+    const igndpsPlan = bundle.actionPlans["igndps-disability-pension"];
+    const hasStepZeroUdid = Boolean(
+      igndpsPlan?.steps.some((s) => s.isStepZero && s.docId.includes("udid"))
+    );
+    assertions.push({
+      id: "contract:ramesh:udid_step0",
+      label: "IGNDPS plan lists UDID Card as Step 0",
+      pass: hasStepZeroUdid,
+      expected: true,
+      actual: hasStepZeroUdid,
+    });
+  }
+
+  if (persona.id === "meena") {
+    const igndpsPivot = bundle.pivots.permanent.find(
+      (p) => p.from === "igndps-disability-pension"
+    );
+    assertions.push({
+      id: "contract:meena:igndps_pivot",
+      label: "IGNDPS hard exclusion produces pivot alternative",
+      pass: Boolean(igndpsPivot && igndpsPivot.alternatives.length > 0),
+      expected: "pivot with >= 1 alternative",
+      actual: igndpsPivot ? igndpsPivot.alternatives.map((a) => a.slug) : "none",
+    });
+
+    const pmsAtRisk =
+      bundle.actionPlans["post-matric-pwd-scholarship"]?.deadline?.atRisk ??
+      false;
+    assertions.push({
+      id: "contract:meena:deadline_at_risk",
+      label: "Post-Matric Scholarship flags deadline at risk",
+      pass: pmsAtRisk,
+      expected: true,
+      actual: pmsAtRisk,
+    });
+  }
+
+  if (persona.id === "sunita") {
+    const mlbPivot = bundle.pivots.permanent.find(
+      (p) => p.from === "majhi-ladki-bahin"
+    );
+    assertions.push({
+      id: "contract:sunita:mlb_4wheeler_block",
+      label: "Majhi Ladki Bahin blocked as permanent 4-wheeler exclusion",
+      pass: mlbPivot?.reason.predicate.id === "MLB-EXCL-4WHEELER",
+      expected: "MLB-EXCL-4WHEELER",
+      actual: mlbPivot?.reason.predicate.id ?? "none",
+    });
+  }
+
+  if (persona.id === "suresh") {
+    const adipPivot = bundle.pivots.permanent.find(
+      (p) => p.from === "adip-assistive-devices"
+    );
+    assertions.push({
+      id: "contract:suresh:adip_cooldown_permanent",
+      label: "ADIP 36-month cooldown is classified as non-fixable permanent block",
+      pass: adipPivot?.reason.predicate.id === "ADIP-EXCL-COOLDOWN",
+      expected: "ADIP-EXCL-COOLDOWN",
+      actual: adipPivot?.reason.predicate.id ?? "none",
+    });
+  }
+
+  if (persona.id === "prakash") {
+    const pmKisan = evalBySlug.get("pm-kisan");
+    const noFalseEligible = pmKisan?.verdict !== "ELIGIBLE";
+    assertions.push({
+      id: "contract:prakash:pmkisan_no_fp",
+      label: "PM-KISAN never returns false-positive ELIGIBLE",
+      pass: noFalseEligible,
+      expected: "INELIGIBLE",
+      actual: pmKisan?.verdict ?? "MISSING",
+    });
+  }
+
+  // 6. Adaptive question simulation (openingFacts -> oracle)
+  const simulation = simulateQuestions(persona, schemes, questions);
+  assertions.push({
+    id: "questions:max",
+    label: `Adaptive question simulation finishes in <= ${persona.maxQuestions} questions`,
+    pass: simulation.askedCount <= persona.maxQuestions,
+    expected: `<= ${persona.maxQuestions}`,
+    actual: simulation.askedCount,
+  });
+
+  // 7. Determinism check: running evaluateSchemes twice yields deep equality
+  const secondRun = evaluateSchemes(persona.facts, schemes);
+  const deterministicMatch =
+    JSON.stringify(bundle.evaluations) === JSON.stringify(secondRun);
+  assertions.push({
+    id: "determinism:deep_equal",
+    label: "Repeated evaluation produces byte-identical verdicts",
+    pass: deterministicMatch,
+    expected: true,
+    actual: deterministicMatch,
+  });
+
+  // 8. Zero-hallucination guard: no unexpected AI-sourced fields on verdict objects
+  const zeroAiFields = bundle.evaluations.every((ev) =>
+    Object.keys(ev).every((key) => ALLOWED_EVALUATION_KEYS.has(key))
+  );
+  assertions.push({
+    id: "guard:zero_ai_fields",
+    label: "Verdict objects contain only deterministic engine fields",
+    pass: zeroAiFields,
+    expected: true,
+    actual: zeroAiFields,
+  });
+
+  return {
+    assertions,
+    verdictAssertions,
+    missingCitations,
+    citationCoverage,
+    simulation,
+    deterministicMatch,
+    zeroAiFields,
+  };
+}
+
 /**
  * Runs the curated 5-persona deterministic QA benchmark suite against a scheme set
- * and aggregates verdict accuracy, citation recall, and false-positive counts.
+ * and aggregates verdict accuracy, citation coverage, question simulation counts,
+ * determinism checks, and false-positive counts.
  */
 export function runPersonaSuite(
   schemes: readonly SchemeRuleDocument[],
   options: {
     today?: Date;
+    personaId?: string;
     personas?: readonly Persona[];
     docs?: Readonly<DocumentsMap>;
     questions?: Readonly<QuestionsMap>;
   } = {}
 ): PersonaSuiteReport {
-  const today = options.today ?? new Date("2026-12-27T00:00:00.000Z");
-  const personas = options.personas ?? getValidatedPersonas();
+  const today = options.today ?? DEFAULT_EVALUATE_DATE;
+  const allPersonas = options.personas ?? getValidatedPersonas();
+  const personas = options.personaId
+    ? allPersonas.filter((p) => p.id === options.personaId)
+    : allPersonas;
   const docs = options.docs ?? getValidatedDocuments();
   const questions = options.questions ?? getValidatedQuestions();
 
@@ -181,8 +630,15 @@ export function runPersonaSuite(
   let falsePositives = 0;
   let totalCitationChecks = 0;
   let passedCitationChecks = 0;
+  let totalCitationsCited = 0;
+  let totalCitationsAll = 0;
+  let totalUnverifiedCitations = 0;
+  let totalQuestionsAsked = 0;
+  let assertionsPassed = 0;
+  let assertionsTotal = 0;
 
-  const reports: PersonaRunReport[] = [];
+  const legacyReports: PersonaRunReport[] = [];
+  const results: PersonaResult[] = [];
 
   for (const persona of personas) {
     const bundle = evaluateFactBundle(
@@ -198,69 +654,112 @@ export function runPersonaSuite(
       }
     );
 
-    const evalBySlug = new Map(bundle.evaluations.map((e) => [e.slug, e]));
-    const verdictAssertions: PersonaAssertionResult[] = [];
+    const check = evaluatePersonaAssertions(
+      persona,
+      bundle,
+      schemes,
+      docs,
+      questions
+    );
 
-    for (const [slug, expected] of Object.entries(persona.expected)) {
+    for (const v of check.verdictAssertions) {
       totalVerdictChecks += 1;
-      const actual = evalBySlug.get(slug)?.verdict ?? "MISSING";
-      const passed = actual === expected;
-      if (passed) {
+      if (v.passed) {
         passedVerdictChecks += 1;
-      } else if (expected === "INELIGIBLE" && actual === "ELIGIBLE") {
+      } else if (v.expected === "INELIGIBLE" && v.actual === "ELIGIBLE") {
         falsePositives += 1;
       }
-      verdictAssertions.push({ slug, expected, actual, passed });
     }
 
-    const citedIds = new Set<string>();
-    for (const evaluation of bundle.evaluations) {
-      for (const item of evaluation.passed) citedIds.add(item.predicate.id);
-      for (const item of evaluation.failed.hardExclusions) {
-        citedIds.add(item.predicate.id);
-      }
-      for (const item of evaluation.failed.fixableGaps) {
-        citedIds.add(item.predicate.id);
-      }
-    }
-
-    const missingCitations: string[] = [];
     for (const mustCiteId of persona.mustCite) {
       totalCitationChecks += 1;
-      if (citedIds.has(mustCiteId)) {
+      if (!check.missingCitations.includes(mustCiteId)) {
         passedCitationChecks += 1;
-      } else {
-        missingCitations.push(mustCiteId);
       }
     }
 
-    const questionCount = bundle.nextQuestions.length;
-    const passed =
-      verdictAssertions.every((a) => a.passed) &&
-      missingCitations.length === 0 &&
-      questionCount <= persona.maxQuestions;
+    totalCitationsCited += check.citationCoverage.cited;
+    totalCitationsAll += check.citationCoverage.total;
+    totalUnverifiedCitations += check.citationCoverage.unverified;
+    totalQuestionsAsked += check.simulation.askedCount;
 
-    reports.push({
+    assertionsTotal += check.assertions.length;
+    assertionsPassed += check.assertions.filter((a) => a.pass).length;
+
+    const passed = check.assertions.every((a) => a.pass);
+
+    legacyReports.push({
       id: persona.id,
       name: persona.name,
       passed,
-      verdictAssertions,
-      missingCitations,
-      questionCount,
+      verdictAssertions: check.verdictAssertions,
+      missingCitations: check.missingCitations,
+      questionCount: bundle.nextQuestions.length,
       maxQuestions: persona.maxQuestions,
       nextQuestionFacts: bundle.nextQuestions.map((q) => q.fact),
       actionPlans: bundle.actionPlans,
       pivots: bundle.pivots,
     });
+
+    results.push({
+      personaId: persona.id,
+      name: persona.name,
+      description: persona.description,
+      language: persona.language,
+      caregiverMode: persona.caregiverMode,
+      openingMessage: persona.openingMessage,
+      facts: persona.facts,
+      expected: persona.expected,
+      assertions: check.assertions,
+      passed,
+      questionsAsked: check.simulation.askedCount,
+      maxQuestions: persona.maxQuestions,
+      simulationTrace: check.simulation.steps,
+      citationCoverage: {
+        cited: check.citationCoverage.cited,
+        total: check.citationCoverage.total,
+        unverified: check.citationCoverage.unverified,
+        pct: check.citationCoverage.pct,
+      },
+      citations: check.citationCoverage.details,
+      evaluations: bundle.evaluations,
+      plans: Object.values(bundle.actionPlans),
+      pivots: bundle.pivots,
+      trace: {
+        deterministicMatch: check.deterministicMatch,
+        zeroAiFields: check.zeroAiFields,
+        eligibleCount: bundle.summary.eligible,
+        ineligibleCount: bundle.summary.ineligible,
+        insufficientInfoCount: bundle.summary.insufficientInfo,
+      },
+    });
   }
 
-  const passedPersonas = reports.filter((r) => r.passed).length;
+  const passedPersonas = results.filter((r) => r.passed).length;
+  const avgQuestions =
+    results.length > 0
+      ? Math.round((totalQuestionsAsked / results.length) * 10) / 10
+      : 0;
+  const citationCoveragePct =
+    totalCitationsAll > 0
+      ? Math.round((totalCitationsCited / totalCitationsAll) * 1000) / 10
+      : 100;
+  const generatedAt = today.toISOString();
 
   return {
-    evaluatedAt: today.toISOString(),
+    passed: passedPersonas,
+    total: results.length,
+    assertionsPassed,
+    assertionsTotal,
+    avgQuestions,
+    citationCoveragePct,
+    unverifiedCitations: totalUnverifiedCitations,
+    generatedAt,
+    evaluatedAt: generatedAt,
     schemeCount: schemes.length,
+    results,
     metrics: {
-      totalPersonas: reports.length,
+      totalPersonas: results.length,
       passedPersonas,
       totalVerdictChecks,
       passedVerdictChecks,
@@ -273,8 +772,46 @@ export function runPersonaSuite(
         totalCitationChecks > 0
           ? passedCitationChecks / totalCitationChecks
           : 1,
-      allPassed: passedPersonas === reports.length,
+      avgQuestions,
+      citationCoveragePct,
+      unverifiedCitations: totalUnverifiedCitations,
+      allPassed: passedPersonas === results.length,
     },
-    personas: reports,
+    personas: legacyReports,
+  };
+}
+
+/**
+ * Shift 09 async entrypoint for API routes, CLI scripts, and Vitest fixtures.
+ */
+export async function runEvaluation(opts?: {
+  schemes?: SchemeRuleDocument[];
+  today?: Date;
+  personaId?: string;
+  personas?: readonly Persona[];
+  docs?: Readonly<DocumentsMap>;
+  questions?: Readonly<QuestionsMap>;
+}): Promise<EvaluateReport> {
+  if (!opts?.schemes) {
+    throw new Error("runEvaluation requires schemes to be supplied.");
+  }
+  const report = runPersonaSuite(opts.schemes, {
+    today: opts.today ?? DEFAULT_EVALUATE_DATE,
+    personaId: opts.personaId,
+    personas: opts.personas,
+    docs: opts.docs,
+    questions: opts.questions,
+  });
+  return {
+    passed: report.passed,
+    total: report.total,
+    assertionsPassed: report.assertionsPassed,
+    assertionsTotal: report.assertionsTotal,
+    avgQuestions: report.avgQuestions,
+    citationCoveragePct: report.citationCoveragePct,
+    unverifiedCitations: report.unverifiedCitations,
+    generatedAt: report.generatedAt,
+    schemeCount: report.schemeCount,
+    results: report.results,
   };
 }

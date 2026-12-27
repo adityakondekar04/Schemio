@@ -4,14 +4,18 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import rawQuestions from "@/data/questions.json";
 import {
+  buildDeterministicGroundedReply,
   extractFactsFromMessage,
   ExtractionProviderError,
+  generateGroundedReply,
   type NeedsConfirmationItem,
 } from "@/lib/ai/qwen";
+import { mergeProfilePatch, type StoredPreferences } from "@/lib/auth/schemas";
 import { getSessionUser } from "@/lib/auth/session";
 import { computeReadyForReview, mergeFacts } from "@/lib/chat/merge";
 import {
   hydrateChatState,
+  seedFactsFromUserProfile,
   trimMessages,
   type ChatMessage,
 } from "@/lib/chat/state";
@@ -22,6 +26,7 @@ import {
   formatQuestionForDisplay,
   selectNextQuestions,
 } from "@/lib/engine";
+import { factsToProfilePatch } from "@/lib/facts/factsToProfile";
 import { fail, getClientIp, ok, parseBody } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { limit } from "@/lib/rate-limit";
@@ -54,6 +59,8 @@ const ChatTurnSchema = z
       .max(2000, "message must be 2000 characters or fewer.")
       .optional(),
     directFactPatch: UserProfileFactsSchema.optional(),
+    chipLabel: z.string().trim().min(1).max(200).optional(),
+    detailLevel: z.enum(["quick", "deep"]).optional(),
     removeFacts: z.array(z.string().trim().min(1)).max(30).optional(),
     skipFact: z.string().trim().min(1).optional(),
     language: z.enum(["en", "hi", "mr"]).optional(),
@@ -162,6 +169,8 @@ export async function POST(req: Request) {
     sessionId,
     message,
     directFactPatch,
+    chipLabel,
+    detailLevel,
     removeFacts,
     skipFact,
     language,
@@ -189,6 +198,11 @@ export async function POST(req: Request) {
     return fail("SESSION_NOT_FOUND", "Chat session not found.", 404);
   }
 
+  let authenticatedUserId: string | null = null;
+  let profileName: string | undefined;
+  let savedProfileFacts: UserProfileFacts = {};
+  let savedProfileProvenance: Record<string, unknown> = {};
+
   if (initialSession.userId) {
     const user = await getSessionUser();
     if (!user) {
@@ -205,9 +219,36 @@ export async function POST(req: Request) {
         403
       );
     }
+    authenticatedUserId = user.id;
+    profileName = user.name;
+  }
+
+  // Load latest saved user profile memory (when authenticated) so edits made
+  // on /profile immediately inform both extraction and deterministic verdicts.
+  if (authenticatedUserId) {
+    try {
+      const profileRow = await prisma.userProfile.findUnique({
+        where: { userId: authenticatedUserId },
+        select: { profileJson: true },
+      });
+      if (profileRow?.profileJson) {
+        const seeded = seedFactsFromUserProfile(
+          profileRow.profileJson,
+          new Date().toISOString()
+        );
+        savedProfileFacts = seeded.facts;
+        savedProfileProvenance = seeded.provenance;
+      }
+    } catch {
+      // Non-fatal: continue with session facts if profile read fails.
+    }
   }
 
   const initialState = hydrateChatState(initialSession);
+  const recentTurns = initialState.messages.slice(-6).map((m) => ({
+    role: m.role,
+    content: m.content,
+  }));
 
   // 2. Run Qwen/mock extraction OUTSIDE the DB advisory lock so network I/O
   //    never holds a PostgreSQL transaction open.
@@ -227,6 +268,8 @@ export async function POST(req: Request) {
         userMessage: message,
         caregiverMode: effectiveCaregiverMode,
         knownFacts: initialState.facts,
+        savedProfileFacts,
+        recentTurns,
         language: effectiveLanguage,
       });
       extractedFacts = extraction.facts;
@@ -273,6 +316,26 @@ export async function POST(req: Request) {
     if (caregiverMode !== undefined) {
       state = { ...state, caregiverMode };
     }
+
+    // Seed any missing saved profile facts (never overwriting newer session
+    // edits or removed facts unless absent).
+    if (Object.keys(savedProfileFacts).length > 0 && (!removeFacts || removeFacts.length === 0)) {
+      const missingProfileFacts: Partial<UserProfileFacts> = {};
+      for (const [k, v] of Object.entries(savedProfileFacts)) {
+        const key = k as FactKey;
+        if (state.facts[key] === undefined && v !== undefined) {
+          (missingProfileFacts as Record<string, unknown>)[key] = v;
+        }
+      }
+      if (Object.keys(missingProfileFacts).length > 0) {
+        const seededMerge = mergeFacts(state, missingProfileFacts, "user_verified", {
+          updatedAt: nowIso,
+          note: "from saved profile",
+        });
+        state = seededMerge.nextState;
+      }
+    }
+    void savedProfileProvenance;
 
     const appliedFacts: Partial<UserProfileFacts> = {};
 
@@ -395,6 +458,21 @@ export async function POST(req: Request) {
         }
       : null;
 
+    const deterministicReply = buildDeterministicGroundedReply({
+      userMessage: message ?? chipLabel ?? "",
+      language: state.language,
+      caregiverMode: state.caregiverMode,
+      profileName,
+      facts: state.facts,
+      schemes: schemesEval,
+      catalog: activeSchemes,
+      pivots,
+      nextQuestion: formattedNext
+        ? { prompt: formattedNext.prompt, why: formattedNext.whyText }
+        : undefined,
+      detailLevel: detailLevel ?? "quick",
+    });
+
     const updatedMessages: ChatMessage[] = [...state.messages];
     if (!isPreferenceOnlyUpdate) {
       if (message) {
@@ -403,24 +481,22 @@ export async function POST(req: Request) {
           content: message,
           timestamp: nowIso,
         });
-      } else if (directFactPatch) {
+      } else if (directFactPatch && chipLabel) {
         updatedMessages.push({
           role: "user",
-          content: `[Updated facts: ${Object.keys(directFactPatch).join(", ")}]`,
+          content: chipLabel,
           timestamp: nowIso,
           factPatch: directFactPatch,
         });
       }
 
-      const assistantReply = formattedNext
-        ? formattedNext.prompt
-        : buildReviewReadyMessage(state.language);
-
-      updatedMessages.push({
-        role: "assistant",
-        content: assistantReply,
-        timestamp: nowIso,
-      });
+      if (message || (directFactPatch && chipLabel) || validSkipFact || requestReview) {
+        updatedMessages.push({
+          role: "assistant",
+          content: deterministicReply || buildReviewReadyMessage(state.language),
+          timestamp: nowIso,
+        });
+      }
     }
 
     const cappedMessages = trimMessages(updatedMessages);
@@ -447,6 +523,52 @@ export async function POST(req: Request) {
       },
     });
 
+    // Write back confirmed directFactPatch (chip taps / inline edits) into
+    // UserProfile so future sessions & Dashboard remember them automatically.
+    // Raw unconfirmed LLM extractions NEVER auto-overwrite the saved profile.
+    if (
+      authenticatedUserId &&
+      directFactPatch &&
+      Object.keys(directFactPatch).length > 0 &&
+      !state.caregiverMode
+    ) {
+      const profilePatch = factsToProfilePatch(directFactPatch);
+      if (Object.keys(profilePatch).length > 0) {
+        const existingProfileRow = await tx.userProfile.findUnique({
+          where: { userId: authenticatedUserId },
+          select: { profileJson: true, preferencesJson: true, version: true },
+        });
+        if (existingProfileRow) {
+          const existingProfile =
+            existingProfileRow.profileJson &&
+            typeof existingProfileRow.profileJson === "object" &&
+            !Array.isArray(existingProfileRow.profileJson)
+              ? (existingProfileRow.profileJson as Record<string, unknown>)
+              : {};
+          const existingPrefs =
+            existingProfileRow.preferencesJson &&
+            typeof existingProfileRow.preferencesJson === "object" &&
+            !Array.isArray(existingProfileRow.preferencesJson)
+              ? (existingProfileRow.preferencesJson as Partial<StoredPreferences>)
+              : {};
+          const mergedProfile = mergeProfilePatch(
+            existingProfile,
+            existingPrefs,
+            profilePatch
+          );
+          await tx.userProfile.update({
+            where: { userId: authenticatedUserId },
+            data: {
+              profileJson: mergedProfile.profile as Prisma.InputJsonValue,
+              preferencesJson:
+                mergedProfile.preferences as unknown as Prisma.InputJsonValue,
+              version: { increment: 1 },
+            },
+          });
+        }
+      }
+    }
+
     return {
       sessionId,
       language: state.language,
@@ -463,8 +585,69 @@ export async function POST(req: Request) {
       extractionFailed,
       readyForReview,
       mode,
+      _assistantReply: isPreferenceOnlyUpdate
+        ? undefined
+        : deterministicReply || buildReviewReadyMessage(state.language),
+      _cappedMessages: cappedMessages,
     };
   });
 
-  return ok(result);
+  // 6. On free-text message turns, generate a concise grounded reply OUTSIDE
+  //    the DB lock using 100% of verified facts + deterministic verdicts.
+  const {
+    _assistantReply: fallbackAssistantReply,
+    _cappedMessages: storedMessages,
+    ...publicResult
+  } = result;
+
+  if (message) {
+    const grounded = await generateGroundedReply({
+      userMessage: message,
+      language: publicResult.language,
+      caregiverMode: publicResult.caregiverMode,
+      profileName,
+      facts: publicResult.mergedFacts,
+      schemes: publicResult.schemes,
+      catalog: activeSchemes,
+      pivots: publicResult.pivots,
+      nextQuestion: publicResult.nextQuestion
+        ? {
+            prompt: publicResult.nextQuestion.prompt,
+            why: publicResult.nextQuestion.why,
+          }
+        : undefined,
+      recentTurns,
+      detailLevel: detailLevel ?? "quick",
+    });
+
+    // Update the last assistant message in Postgres if Qwen produced a richer reply
+    if (
+      grounded.reply &&
+      grounded.reply !== fallbackAssistantReply &&
+      storedMessages.length > 0 &&
+      storedMessages[storedMessages.length - 1]?.role === "assistant"
+    ) {
+      const updatedLog = [...storedMessages];
+      updatedLog[updatedLog.length - 1] = {
+        ...updatedLog[updatedLog.length - 1]!,
+        content: grounded.reply,
+      };
+      await prisma.session.update({
+        where: { id: sessionId },
+        data: { messagesJson: updatedLog as unknown as Prisma.InputJsonValue },
+      });
+    }
+
+    return ok({
+      ...publicResult,
+      assistantReply: grounded.reply,
+      replyMode: grounded.mode,
+    });
+  }
+
+  return ok({
+    ...publicResult,
+    ...(fallbackAssistantReply ? { assistantReply: fallbackAssistantReply } : {}),
+    replyMode: "deterministic",
+  });
 }

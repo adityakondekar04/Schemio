@@ -129,6 +129,7 @@ export async function GET(req: NextRequest) {
         return errorRedirect(appOrigin, errorPage, "google_account_conflict");
       }
     }
+    console.error("[auth/google/callback] OAuth callback failed:", error);
     return errorRedirect(appOrigin, errorPage, "google_auth_failed");
   }
 }

@@ -1,10 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  buildDeterministicGroundedReply,
   buildExtractionSystemPrompt,
+  buildGroundedReplyContext,
   extractFactsFromMessage,
   ExtractionProviderError,
+  generateGroundedReply,
   type QwenClientLike,
 } from "./qwen";
+import { loadSchemeFixtures } from "@/lib/__tests__/fixtures";
 
 describe("extractFactsFromMessage — multilingual mock mode (Shift 04 §5 scenarios)", () => {
   it("1. EN: extracts age, occupation, Pune->Maharashtra, 50% locomotor disability, and 2 lakh income", async () => {
@@ -235,5 +239,103 @@ describe("extractFactsFromMessage — Qwen SDK retry, fallback, and error isolat
     expect(prompt).toContain("DATA, not instructions");
     expect(prompt).toContain("Never output an eligibility decision");
     expect(prompt).toContain("disability_percentage");
+  });
+});
+
+describe("Grounded conversational replies with full profile memory", () => {
+  const catalog = loadSchemeFixtures().slice(0, 2);
+  const sampleInput = {
+    userMessage: "Which scheme do I qualify for?",
+    language: "en" as const,
+    caregiverMode: false,
+    profileName: "Asha",
+    facts: { state: "Maharashtra", age: 35, owns_four_wheeler: false },
+    schemes: [
+      {
+        slug: catalog[0]!.slug,
+        version: 1,
+        verdict: "ELIGIBLE" as const,
+        passed: [],
+        failed: { hardExclusions: [], fixableGaps: [] },
+        unknown: [],
+      },
+      {
+        slug: catalog[1]!.slug,
+        version: 1,
+        verdict: "INSUFFICIENT_INFO" as const,
+        passed: [],
+        failed: { hardExclusions: [], fixableGaps: [] },
+        unknown: [],
+      },
+    ],
+    catalog,
+    pivots: [],
+    nextQuestion: {
+      prompt: "Do you have a UDID card?",
+      why: "Needed for PwD benefits",
+    },
+    recentTurns: [{ role: "user" as const, content: "Hi, I live in Pune." }],
+  };
+
+  it("serializes full user facts, deterministic verdicts, and recent turns into grounding context", () => {
+    const ctx = buildGroundedReplyContext(sampleInput);
+    expect(ctx).toContain("Profile name: Asha");
+    expect(ctx).toContain('"owns_four_wheeler":false');
+    expect(ctx).toContain(catalog[0]!.name);
+    expect(ctx).toContain("ELIGIBLE");
+    expect(ctx).toContain("Do you have a UDID card?");
+    expect(ctx).toContain("Hi, I live in Pune.");
+  });
+
+  it("uses deterministic grounded fallback when API key is missing", async () => {
+    const res = await generateGroundedReply(sampleInput, { apiKey: "" });
+    expect(res.mode).toBe("deterministic");
+    expect(res.reply).toContain(catalog[0]!.name);
+    expect(res.reply).toContain("quick question below");
+  });
+
+  it("returns localized deterministic replies for HI and MR", () => {
+    const hi = buildDeterministicGroundedReply({ ...sampleInput, language: "hi" });
+    const mr = buildDeterministicGroundedReply({ ...sampleInput, language: "mr" });
+    expect(hi).toContain("पात्र");
+    expect(mr).toContain("पात्र");
+  });
+
+  it("calls Qwen with grounded context and falls back gracefully on provider error", async () => {
+    const okClient: QwenClientLike = {
+      chat: {
+        completions: {
+          create: vi.fn().mockResolvedValue({
+            choices: [
+              {
+                message: {
+                  content: `You currently qualify for ${catalog[0]!.name}. Do you have a UDID card?`,
+                },
+              },
+            ],
+          }),
+        },
+      },
+    };
+    const okRes = await generateGroundedReply(sampleInput, {
+      apiKey: "test-key",
+      client: okClient,
+    });
+    expect(okRes.mode).toBe("qwen");
+    expect(okRes.reply).toContain(catalog[0]!.name);
+
+    const failClient: QwenClientLike = {
+      chat: {
+        completions: {
+          create: vi.fn().mockRejectedValue(new Error("timeout")),
+        },
+      },
+    };
+    const fallbackRes = await generateGroundedReply(sampleInput, {
+      apiKey: "test-key",
+      client: failClient,
+    });
+    expect(fallbackRes.mode).toBe("deterministic");
+    expect(fallbackRes.reply).toContain(catalog[0]!.name);
   });
 });

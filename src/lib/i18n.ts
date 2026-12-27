@@ -725,6 +725,183 @@ export const DICTIONARY = {
     hi: "यह लिंक अमान्य या समाप्त हो सकता है। नई सत्यापित सूची बनाने के लिए सह-सलाहकार में फिर से जाँच शुरू करें।",
     mr: "ही लिंक चुकीची किंवा कालबाह्य असू शकते. नवीन आराखडा तयार करण्यासाठी सह-सल्लागारात पुन्हा तपासणी सुरू करा.",
   },
+
+  // Co-Pilot Workspace Redesign (History, Welcome, Trace, Question Card)
+  "history.toggle": {
+    en: "Chat history",
+    hi: "चैट इतिहास",
+    mr: "चॅट इतिहास",
+  },
+  "history.close": {
+    en: "Close history",
+    hi: "इतिहास बंद करें",
+    mr: "इतिहास बंद करा",
+  },
+  "history.search": {
+    en: "Search checks…",
+    hi: "पिछली जाँच खोजें…",
+    mr: "मागील तपासणी शोधा…",
+  },
+  "history.today": {
+    en: "Today",
+    hi: "आज",
+    mr: "आज",
+  },
+  "history.yesterday": {
+    en: "Yesterday",
+    hi: "कल",
+    mr: "काल",
+  },
+  "history.earlier": {
+    en: "Earlier",
+    hi: "पहले",
+    mr: "पूर्वीचे",
+  },
+  "history.empty": {
+    en: "No past checks yet.",
+    hi: "अभी तक कोई पिछली जाँच नहीं है।",
+    mr: "अजून कोणतीही मागील तपासणी नाही.",
+  },
+  "history.signInPrompt": {
+    en: "Sign in to save and revisit past eligibility checks across devices.",
+    hi: "अपनी पिछली जाँच सहेजने और फिर से देखने के लिए साइन इन करें।",
+    mr: "तुमच्या मागील तपासण्या जतन करण्यासाठी साइन इन करा.",
+  },
+  "history.signInCta": {
+    en: "Sign in",
+    hi: "साइन इन करें",
+    mr: "साइन इन करा",
+  },
+  "history.delete": {
+    en: "Delete check",
+    hi: "जाँच हटाएँ",
+    mr: "तपासणी काढा",
+  },
+  "history.approved": {
+    en: "Approved",
+    hi: "स्वीकृत",
+    mr: "मंजूर",
+  },
+  "history.eligibleBadge": {
+    en: "{count} eligible",
+    hi: "{count} पात्र",
+    mr: "{count} पात्र",
+  },
+  "welcome.headline": {
+    en: "What would you like to check?",
+    hi: "आप कौन सी योजना जाँचना चाहते हैं?",
+    mr: "तुम्हाला कोणती योजना तपासायची आहे?",
+  },
+  "welcome.subtitle": {
+    en: "Official government rules, exact citations, and zero guessing.",
+    hi: "आधिकारिक सरकारी नियम, सटीक प्रमाण और शून्य अनुमान।",
+    mr: "अधिकृत शासकीय नियम, अचूक पुरावे आणि शून्य अंदाज.",
+  },
+  "trace.stepLabel": {
+    en: "Noted {facts} · {eligible} eligible",
+    hi: "{facts} दर्ज · {eligible} पात्र",
+    mr: "{facts} नोंदवले · {eligible} पात्र",
+  },
+  "trace.stepNoFacts": {
+    en: "Checked {total} official schemes",
+    hi: "{total} आधिकारिक योजनाएँ जाँची गईं",
+    mr: "{total} अधिकृत योजना तपासल्या",
+  },
+  "trace.factsHeading": {
+    en: "Facts updated",
+    hi: "अपडेट किए गए तथ्य",
+    mr: "अद्ययावत माहिती",
+  },
+  "trace.confirmHeading": {
+    en: "Please confirm",
+    hi: "कृपया पुष्टि करें",
+    mr: "कृपया पुष्टी करा",
+  },
+  "trace.extractionFallback": {
+    en: "Couldn't extract structured facts automatically",
+    hi: "इस संदेश से तथ्य स्वतः नहीं पढ़े जा सके",
+    mr: "या संदेशातील माहिती आपोआप वाचता आली नाही",
+  },
+  "question.badge": {
+    en: "Quick question",
+    hi: "त्वरित प्रश्न",
+    mr: "जलद प्रश्न",
+  },
+  "chat.copy": {
+    en: "Copy reply",
+    hi: "उत्तर कॉपी करें",
+    mr: "उत्तर कॉपी करा",
+  },
+  "chat.copied": {
+    en: "Copied",
+    hi: "कॉपी किया गया",
+    mr: "कॉपी झाले",
+  },
+  "chat.groundedBadge": {
+    en: "Rule-verified",
+    hi: "नियम-सत्यापित",
+    mr: "नियम-पडताळलेले",
+  },
+  "copilot.profileLink": {
+    en: "Profile",
+    hi: "प्रोफ़ाइल",
+    mr: "प्रोफाइल",
+  },
+  "dossier.toggle": {
+    en: "Eligibility dossier",
+    hi: "पात्रता विवरण",
+    mr: "पात्रता तपशील",
+  },
+  "dossier.filterAll": {
+    en: "All",
+    hi: "सभी",
+    mr: "सर्व",
+  },
+  "dossier.catalogTitle": {
+    en: "Official schemes tracked",
+    hi: "आधिकारिक योजनाएँ",
+    mr: "अधिकृत योजना",
+  },
+  "dossier.catalogHint": {
+    en: "Share any detail in chat to evaluate all {count} official schemes with exact citations.",
+    hi: "सटीक प्रमाण के साथ सभी {count} योजनाओं की जाँच के लिए चैट में कोई विवरण लिखें।",
+    mr: "अचूक पुराव्यासह सर्व {count} योजना तपासण्यासाठी चॅटमध्ये माहिती लिहा.",
+  },
+  "dossier.profileLoaded": {
+    en: "Using {count} verified facts from your profile",
+    hi: "आपकी प्रोफ़ाइल के {count} सत्यापित तथ्य उपयोग में हैं",
+    mr: "तुमच्या प्रोफाइलमधील {count} पडताळलेली तथ्ये वापरली आहेत",
+  },
+  "dossier.editProfile": {
+    en: "Edit profile",
+    hi: "प्रोफ़ाइल बदलें",
+    mr: "प्रोफाइल बदला",
+  },
+  "chat.effortQuick": {
+    en: "Quick",
+    hi: "त्वरित",
+    mr: "जलद",
+  },
+  "chat.effortDeep": {
+    en: "Deep explain",
+    hi: "विस्तृत",
+    mr: "सविस्तर",
+  },
+  "chat.holdHint": {
+    en: "Hold send for detailed explanation",
+    hi: "विस्तृत उत्तर के लिए भेजें दबाए रखें",
+    mr: "सविस्तर उत्तरासाठी दाबून ठेवा",
+  },
+  "chat.jumpLatest": {
+    en: "Jump to latest",
+    hi: "नवीनतम पर जाएँ",
+    mr: "नवीनतम वर जा",
+  },
+  "trace.liveReading": {
+    en: "Reading details & checking official rules…",
+    hi: "जानकारी पढ़कर आधिकारिक नियम जाँच रहे हैं…",
+    mr: "माहिती वाचून अधिकृत नियम तपासत आहोत…",
+  },
 } as const satisfies Record<string, TranslationEntry>;
 
 export type TranslationKey = keyof typeof DICTIONARY;

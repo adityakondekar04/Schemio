@@ -63,4 +63,46 @@ describe("mergeProfilePatch", () => {
     });
     expect(result.preferences).toEqual({ language: "mr", role: "caregiver" });
   });
+
+  it("handles extended eligibility fields and cascading clears", () => {
+    const existing = {
+      name: "Meera",
+      occupation: "salaried",
+      salariedSector: "salaried_govt",
+      hasDisability: true,
+      disabilityTier: "80",
+      disabilityPercentage: 85,
+      disabilityType: "locomotor",
+      ownsAgriculturalLand: true,
+      landHectares: 2.5,
+    };
+
+    const patch = ProfilePatchSchema.parse({
+      occupation: "farmer",
+      hasDisability: false,
+      ownsAgriculturalLand: false,
+      annualIncomeInr: 145000,
+      isBpl: true,
+      ownsFourWheeler: false,
+      hasAadhaar: true,
+      hasUdidCard: false,
+    });
+
+    const result = mergeProfilePatch(
+      existing,
+      { language: "en", role: "self" },
+      patch
+    );
+
+    expect(result.profile.salariedSector).toBeUndefined();
+    expect(result.profile.disabilityTier).toBeUndefined();
+    expect(result.profile.disabilityPercentage).toBeUndefined();
+    expect(result.profile.disabilityType).toBeUndefined();
+    expect(result.profile.landHectares).toBeUndefined();
+    expect(result.profile.annualIncomeInr).toBe(145000);
+    expect(result.profile.isBpl).toBe(true);
+    expect(result.profile.ownsFourWheeler).toBe(false);
+    expect(result.profile.hasAadhaar).toBe(true);
+    expect(result.profile.hasUdidCard).toBe(false);
+  });
 });

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import {
+  DEFAULT_EVALUATE_DATE,
   evaluateFactBundle,
   getValidatedDocuments,
   getValidatedQuestions,
@@ -84,9 +85,12 @@ async function resolveEvaluationSchemes(): Promise<{
   };
 }
 
-function parseOptionalDate(raw: string | null | undefined): Date | null {
+function parseOptionalDate(
+  raw: string | null | undefined,
+  fallback: Date = DEFAULT_EVALUATE_DATE
+): Date | null {
   if (!raw) {
-    return new Date();
+    return fallback;
   }
   if (!ISO_DATE_RE.test(raw)) {
     return null;
@@ -98,13 +102,17 @@ function parseOptionalDate(raw: string | null | undefined): Date | null {
 /**
  * GET /api/evaluate
  * Runs the deterministic 5-persona QA suite against active versioned schemes
- * and returns accuracy, citation recall, false-positive count, and action plans.
- * Optional query param: `?date=YYYY-MM-DD` for deterministic deadline testing.
+ * and returns accuracy, citation coverage, question simulation counts, and
+ * action plans.
+ * Optional query params:
+ * - `?date=YYYY-MM-DD` (defaults to fixed 2026-12-31 for deterministic deadline checks)
+ * - `?persona=<id>` to evaluate a single persona
  */
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const rawDate = searchParams.get("date")?.trim();
-  const today = parseOptionalDate(rawDate);
+  const personaId = searchParams.get("persona")?.trim() || undefined;
+  const today = parseOptionalDate(rawDate, DEFAULT_EVALUATE_DATE);
 
   if (!today) {
     return fail(
@@ -115,7 +123,11 @@ export async function GET(req: Request) {
   }
 
   const { schemes, source } = await resolveEvaluationSchemes();
-  const report = runPersonaSuite(schemes, { today });
+  const report = runPersonaSuite(schemes, { today, personaId });
+
+  if (personaId && report.total === 0) {
+    return fail("PERSONA_NOT_FOUND", `Unknown persona "${personaId}".`, 404);
+  }
 
   return ok({
     source,

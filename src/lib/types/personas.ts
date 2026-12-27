@@ -19,6 +19,7 @@ export const PersonaSchema = z.object({
   language: z.enum(["en", "hi", "mr"]),
   caregiverMode: z.boolean(),
   openingMessage: z.string().trim().min(1),
+  openingFacts: UserProfileFactsSchema.optional(),
   facts: UserProfileFactsSchema,
   expected: z.record(z.string(), VerdictSchema),
   mustCite: z.array(z.string().trim().min(1)).min(1),

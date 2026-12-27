@@ -10,6 +10,7 @@ export type OccupationOption =
   | "homemaker"
   | "unemployed"
   | "retired";
+export type SalariedSectorOption = "salaried_private" | "salaried_govt";
 export type CategoryOption =
   | "general"
   | "obc"
@@ -24,20 +25,65 @@ export type IncomeBand =
   | "5l_8l"
   | "above_8l";
 export type DisabilityTier = "40" | "80";
+export type DisabilityTypeOption =
+  | "locomotor"
+  | "visual"
+  | "hearing"
+  | "intellectual"
+  | "multiple"
+  | "other";
 
 export interface DashboardProfile {
+  // Account & Preferences
   name: string;
   language: PreferredLang;
   role: AccountRole;
+
+  // Core Demographics
   age?: number;
   gender?: GenderOption;
   state?: string;
   area?: AreaOption;
-  occupation?: OccupationOption;
   category?: CategoryOption;
+
+  // Economic & Household
+  occupation?: OccupationOption;
+  salariedSector?: SalariedSectorOption;
   income?: IncomeBand;
+  annualIncomeInr?: number;
+  isBpl?: boolean;
+  ownsAgriculturalLand?: boolean;
+  landHectares?: number;
+
+  // Disability (PwD)
   hasDisability?: boolean;
   disabilityTier?: DisabilityTier;
+  disabilityPercentage?: number;
+  disabilityType?: DisabilityTypeOption;
+
+  // Exclusion Triggers
+  ownsFourWheeler?: boolean;
+  isIncomeTaxPayer?: boolean;
+  hasGovtEmployeeInFamily?: boolean;
+  receivingOtherStatePension?: boolean;
+  monthsSinceLastAidReceived?: number;
+
+  // Document Readiness
+  hasAadhaar?: boolean;
+  hasAadhaarBankSeeded?: boolean;
+  hasUdidCard?: boolean;
+  hasDisabilityCertificate?: boolean;
+  hasIncomeCertificate?: boolean;
+  hasDomicileCertificate?: boolean;
+  hasRationCard?: boolean;
+  hasCasteCertificate?: boolean;
+}
+
+export interface ProfileAccountInfo {
+  email: string;
+  createdAt?: string;
+  hasPassword: boolean;
+  googleLinked: boolean;
 }
 
 export const PROFILE_STORAGE_KEY = "schemio-profile";
@@ -53,3 +99,43 @@ export const DEFAULT_PROFILE: DashboardProfile = {
   hasDisability: true,
   disabilityTier: "40",
 };
+
+const CORE_COMPLETENESS_FIELDS: (keyof DashboardProfile)[] = [
+  "age",
+  "gender",
+  "state",
+  "area",
+  "category",
+  "occupation",
+  "income",
+  "hasDisability",
+  "ownsFourWheeler",
+  "isIncomeTaxPayer",
+  "hasGovtEmployeeInFamily",
+  "hasAadhaar",
+];
+
+/**
+ * Computes profile completeness over core eligibility questions (0–100%).
+ * Does not penalize users for optional follow-up fields like land hectares
+ * or disability percentage when not applicable.
+ */
+export function computeProfileCompleteness(profile: DashboardProfile): {
+  filled: number;
+  total: number;
+  percent: number;
+} {
+  let filled = 0;
+  for (const key of CORE_COMPLETENESS_FIELDS) {
+    const val = profile[key];
+    if (val !== undefined && val !== null && val !== "") {
+      filled += 1;
+    }
+  }
+  const total = CORE_COMPLETENESS_FIELDS.length;
+  return {
+    filled,
+    total,
+    percent: Math.round((filled / total) * 100),
+  };
+}

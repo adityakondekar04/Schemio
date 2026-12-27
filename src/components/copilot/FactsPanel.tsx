@@ -3,6 +3,7 @@
 import { useState } from "react";
 import {
   Check,
+  ChevronDown,
   Hand,
   MessageSquare,
   Pencil,
@@ -78,15 +79,32 @@ const NUMBER_FACTS = new Set<FactKey>([
   "months_since_last_aid_received",
 ]);
 
-function ProvenanceIcon({ source }: { source: FactProvenance["source"] }) {
-  switch (source) {
-    case "user_verified":
-      return <ShieldCheck className="h-3 w-3 shrink-0" aria-hidden="true" />;
-    case "chip_selected":
-      return <Hand className="h-3 w-3 shrink-0" aria-hidden="true" />;
-    default:
-      return <MessageSquare className="h-3 w-3 shrink-0" aria-hidden="true" />;
+function ProvenanceDot({
+  source,
+  title,
+}: {
+  source: FactProvenance["source"];
+  title: string;
+}) {
+  if (source === "user_verified") {
+    return (
+      <span title={title} className="text-[var(--color-accent-solid)]">
+        <ShieldCheck className="h-3 w-3 shrink-0" strokeWidth={2} aria-hidden="true" />
+      </span>
+    );
   }
+  if (source === "chip_selected") {
+    return (
+      <span title={title} className="text-[var(--color-text-secondary)]">
+        <Hand className="h-3 w-3 shrink-0" strokeWidth={1.85} aria-hidden="true" />
+      </span>
+    );
+  }
+  return (
+    <span title={title} className="text-[var(--color-text-placeholder)]">
+      <MessageSquare className="h-3 w-3 shrink-0" strokeWidth={1.85} aria-hidden="true" />
+    </span>
+  );
 }
 
 interface FactsPanelProps {
@@ -108,10 +126,15 @@ export function FactsPanel({
 }: FactsPanelProps) {
   const [editingKey, setEditingKey] = useState<FactKey | null>(null);
   const [draftValue, setDraftValue] = useState<string>("");
+  const [collapsed, setCollapsed] = useState(false);
 
   const entries = (Object.entries(facts) as [FactKey, unknown][]).filter(
     ([, v]) => v !== undefined && v !== null
   );
+
+  if (entries.length === 0) {
+    return null;
+  }
 
   const beginEdit = (key: FactKey, currentValue: unknown) => {
     setEditingKey(key);
@@ -139,29 +162,43 @@ export function FactsPanel({
   };
 
   return (
-    <section aria-labelledby="facts-panel-heading" className="space-y-3">
-      <div className="flex items-baseline justify-between gap-2">
-        <h2
-          id="facts-panel-heading"
-          className="text-[0.875rem] font-semibold tracking-[-0.01em] text-[var(--color-text-heading)]"
-        >
-          {t(lang, "facts.heading")}
-        </h2>
-        <span className="tabular-nums text-[0.75rem] font-medium text-[var(--color-text-secondary)]">
-          {t(lang, "facts.count", { count: entries.length })}
-        </span>
-      </div>
+    <section
+      aria-labelledby="facts-panel-heading"
+      className="border-b border-[var(--color-border-hairline)] pb-4"
+    >
+      <button
+        type="button"
+        aria-expanded={!collapsed}
+        onClick={() => setCollapsed((prev) => !prev)}
+        className="flex w-full cursor-pointer items-center justify-between gap-2 text-start"
+      >
+        <div className="flex items-center gap-2">
+          <h2
+            id="facts-panel-heading"
+            className="text-[0.8125rem] font-semibold tracking-[-0.01em] text-[var(--color-text-heading)]"
+          >
+            {t(lang, "facts.heading")}
+          </h2>
+          <span className="tabular-nums rounded-full bg-[var(--color-bg-elevated)] px-2 py-0.5 text-[0.6875rem] font-medium text-[var(--color-text-secondary)]">
+            {entries.length}
+          </span>
+        </div>
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 text-[var(--color-text-secondary)] transition-transform duration-150 ${
+            collapsed ? "-rotate-90" : ""
+          }`}
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
+      </button>
 
-      {entries.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-[var(--color-border-default)] bg-[var(--color-bg-surface-muted)] px-3.5 py-3 text-[0.8125rem] leading-[1.45] text-[var(--color-text-secondary)]">
-          {t(lang, "facts.empty")}
-        </p>
-      ) : (
-        <ul className="flex flex-wrap gap-2">
+      {!collapsed && (
+        <ul className="mt-2.5 flex flex-wrap gap-1.5">
           {entries.map(([key, value]) => {
             const label = getFactLabel(lang, key);
             const source: FactProvenance["source"] =
               provenance[key]?.source ?? "llm_extracted";
+            const provTitle = getProvenanceLabel(lang, source);
             const isEditing = editingKey === key;
 
             if (isEditing) {
@@ -184,7 +221,7 @@ export function FactsPanel({
               return (
                 <li
                   key={key}
-                  className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--color-accent-solid)] bg-[var(--color-bg-surface)] p-2 shadow-sm"
+                  className="flex w-full flex-wrap items-center gap-2 rounded-xl border border-[var(--color-accent-solid)] bg-[var(--color-bg-elevated)] p-2 shadow-[var(--shadow-dash-surface)]"
                 >
                   <span
                     id={`fact-edit-label-${key}`}
@@ -193,7 +230,7 @@ export function FactsPanel({
                     {label}
                   </span>
                   {selectOptions ? (
-                    <div className="min-w-[140px]">
+                    <div className="min-w-[140px] flex-1">
                       <PersonalizedSelect
                         id={`fact-edit-${key}`}
                         name={key}
@@ -222,7 +259,7 @@ export function FactsPanel({
                         if (e.key === "Escape") cancelEdit();
                       }}
                       aria-label={label}
-                      className="h-9 w-28 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-bg-base)] px-2.5 text-[0.8125rem] text-[var(--color-text-heading)] focus:border-[var(--color-accent-solid)] focus:outline-none"
+                      className="h-8 w-28 rounded-lg border border-[var(--color-border-default)] bg-[var(--color-bg-base)] px-2.5 text-[0.8125rem] text-[var(--color-text-heading)] focus:border-[var(--color-accent-solid)] focus:outline-none"
                     />
                   )}
                   <button
@@ -237,7 +274,7 @@ export function FactsPanel({
                     type="button"
                     onClick={cancelEdit}
                     aria-label={t(lang, "facts.cancel")}
-                    className="schemio-btn inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--color-border-default)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)]"
+                    className="schemio-btn inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--color-border-subtle)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)]"
                   >
                     <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
@@ -248,43 +285,32 @@ export function FactsPanel({
             return (
               <li
                 key={key}
-                className="inline-flex max-w-full items-center gap-1.5 rounded-xl border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] py-1.5 pe-1.5 ps-2.5 text-[0.8125rem]"
+                className="group inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-bg-elevated)] py-1 pe-1.5 ps-2.5 text-[0.75rem]"
               >
-                <span className="min-w-0 truncate text-[var(--color-text-secondary)]">
-                  {label}:
+                <ProvenanceDot source={source} title={provTitle} />
+                <span className="truncate text-[var(--color-text-secondary)]">
+                  {label}
                 </span>
-                <span className="min-w-0 truncate font-semibold text-[var(--color-text-heading)]">
+                <span className="truncate font-semibold text-[var(--color-text-heading)]">
                   {formatFactValue(lang, key, value)}
-                </span>
-                <span
-                  className={`inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[0.6875rem] font-medium ${
-                    source === "user_verified"
-                      ? "bg-[var(--color-accent-solid)]/15 text-[var(--color-accent-solid)]"
-                      : source === "chip_selected"
-                        ? "bg-[var(--color-bg-surface-hover)] text-[var(--color-text-heading)]"
-                        : "bg-[var(--color-bg-surface-muted)] text-[var(--color-text-secondary)]"
-                  }`}
-                >
-                  <ProvenanceIcon source={source} />
-                  <span>{getProvenanceLabel(lang, source)}</span>
                 </span>
                 <button
                   type="button"
                   disabled={disabled}
                   onClick={() => beginEdit(key, value)}
                   aria-label={t(lang, "facts.edit", { label })}
-                  className="schemio-btn grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-lg text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)] disabled:opacity-40"
+                  className="schemio-btn grid h-5 w-5 shrink-0 cursor-pointer place-items-center rounded-full text-[var(--color-text-placeholder)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)] disabled:opacity-40"
                 >
-                  <Pencil className="h-3 w-3" aria-hidden="true" />
+                  <Pencil className="h-2.5 w-2.5" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
                   disabled={disabled}
                   onClick={() => void onRemoveFact(key)}
                   aria-label={t(lang, "facts.remove", { label })}
-                  className="schemio-btn grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-lg text-[var(--color-text-secondary)] hover:bg-[var(--color-text-error)]/10 hover:text-[var(--color-text-error)] disabled:opacity-40"
+                  className="schemio-btn grid h-5 w-5 shrink-0 cursor-pointer place-items-center rounded-full text-[var(--color-text-placeholder)] hover:bg-[var(--color-text-error)]/10 hover:text-[var(--color-text-error)] disabled:opacity-40"
                 >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  <X className="h-3 w-3" aria-hidden="true" />
                 </button>
               </li>
             );
