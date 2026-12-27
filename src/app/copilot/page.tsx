@@ -269,17 +269,17 @@ export default function CopilotPage() {
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
-          {/* Caregiver mode switch */}
+          {/* Caregiver mode switch — quiet ghost toggle */}
           <button
             type="button"
             role="switch"
             aria-checked={copilot.caregiverMode}
             title={t(lang, "copilot.caregiverHint")}
             onClick={() => void copilot.setCaregiverMode(!copilot.caregiverMode)}
-            className={`schemio-btn inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-[0.75rem] font-medium transition-colors ${
+            className={`schemio-btn inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[0.75rem] font-medium transition-colors ${
               copilot.caregiverMode
-                ? "border-[var(--color-accent-solid)] bg-[var(--color-accent-solid)] text-[var(--color-text-on-accent)]"
-                : "border-[var(--color-border-subtle)] bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
+                ? "bg-[var(--color-accent-solid)] text-[var(--color-text-on-accent)]"
+                : "text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
             }`}
           >
             <Users className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
@@ -386,10 +386,10 @@ export default function CopilotPage() {
             aria-label={t(lang, "dossier.toggle")}
             title={t(lang, "dossier.toggle")}
             onClick={handleToggleDossier}
-            className={`schemio-btn ms-0.5 hidden h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-[0.75rem] font-medium transition-colors lg:inline-flex ${
+            className={`schemio-btn ms-0.5 hidden h-8 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[0.75rem] font-medium transition-colors lg:inline-flex ${
               dossierOpenDesktop
-                ? "border-[var(--color-border-default)] bg-[var(--color-bg-elevated)] text-[var(--color-text-heading)]"
-                : "border-[var(--color-border-subtle)] bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
+                ? "bg-[var(--color-bg-surface-hover)] text-[var(--color-text-heading)]"
+                : "text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
             }`}
           >
             {counts.eligible > 0 ? (

@@ -3,7 +3,6 @@
 import {
   CheckCircle2,
   ChevronDown,
-  CircleHelp,
   ExternalLink,
   Wrench,
   XCircle,
@@ -39,42 +38,49 @@ function CitationRow({
 }) {
   const { citation, fixHint } = item.predicate;
   return (
-    <li className="space-y-1 rounded-lg bg-[var(--color-bg-base)] px-2.5 py-2 text-[0.75rem]">
+    <li className="py-2 text-[0.75rem]">
       <div className="flex items-start gap-2">
         {tone === "pass" ? (
           <CheckCircle2
             className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-badge-eligible-text)]"
+            strokeWidth={1.85}
             aria-hidden="true"
           />
         ) : tone === "fix" ? (
           <Wrench
             className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-badge-warn-text)]"
+            strokeWidth={1.85}
             aria-hidden="true"
           />
         ) : (
           <XCircle
             className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-text-error)]"
+            strokeWidth={1.85}
             aria-hidden="true"
           />
         )}
         <div className="min-w-0 flex-1 space-y-0.5">
-          <p className="leading-[1.4] text-[var(--color-text-heading)]">
-            <span className="font-semibold">{citation.clauseId}</span>
-            {" — "}
-            {citation.summary}
+          <p className="leading-[1.45] text-[var(--color-text-heading)]">
+            <span className="font-mono text-[0.6875rem] font-semibold">
+              {citation.clauseId}
+            </span>
+            <span className="text-[var(--color-text-placeholder)]"> — </span>
+            <span className="text-[var(--color-text-secondary)]">
+              {citation.summary}
+            </span>
           </p>
           {fixHint && tone === "fix" && (
-            <p className="text-[var(--color-text-secondary)]">{fixHint}</p>
+            <p className="text-[var(--color-text-placeholder)]">{fixHint}</p>
           )}
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.6875rem] text-[var(--color-text-secondary)]">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.6875rem] text-[var(--color-text-placeholder)]">
             <span>{citation.sourceTitle}</span>
             <span>·</span>
-            <span>{citation.verifiedDate}</span>
+            <span className="tabular-nums">{citation.verifiedDate}</span>
             <a
               href={citation.sourceUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-0.5 font-medium text-[var(--color-accent-solid)] underline decoration-current/40 underline-offset-2 hover:decoration-current"
+              className="inline-flex items-center gap-0.5 font-medium text-[var(--color-text-secondary)] underline decoration-current/30 underline-offset-2 hover:text-[var(--color-text-heading)] hover:decoration-current"
             >
               <span>{t(lang, "scheme.officialSource")}</span>
               <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
@@ -86,6 +92,11 @@ function CitationRow({
   );
 }
 
+/**
+ * Flat, hairline-divided editorial scheme list.
+ * Replaces noisy 4-sided nested card soup with pure typography,
+ * a single quiet status dot, and smooth hover tinting.
+ */
 export function SchemeList({
   lang,
   schemes,
@@ -101,11 +112,11 @@ export function SchemeList({
 
   if (loading && schemes.length === 0) {
     return (
-      <div className="space-y-2.5" aria-label={t(lang, "scheme.loading")}>
+      <div className="space-y-3 pt-1" aria-label={t(lang, "scheme.loading")}>
         {[0, 1, 2].map((i) => (
           <div
             key={i}
-            className="h-[96px] animate-pulse rounded-xl bg-[var(--color-bg-elevated)]"
+            className="h-16 animate-pulse rounded-lg bg-[var(--color-bg-surface-hover)]/60"
           />
         ))}
       </div>
@@ -113,7 +124,7 @@ export function SchemeList({
   }
 
   return (
-    <ul className="space-y-2.5">
+    <ul className="-mx-2 divide-y divide-[var(--color-border-hairline)]">
       {visible.map((ev) => {
         const doc = catalogMap.get(ev.slug);
         if (!doc) return null;
@@ -143,36 +154,41 @@ export function SchemeList({
 
         const isHighlighted = highlightedSlug === ev.slug;
 
+        const dotClass =
+          ev.verdict === "ELIGIBLE"
+            ? "bg-[var(--color-badge-eligible-text)]"
+            : ev.verdict === "INSUFFICIENT_INFO"
+              ? "bg-[var(--color-badge-warn-text)]"
+              : "bg-[var(--color-text-placeholder)] opacity-55";
+
+        const statusTextClass =
+          ev.verdict === "ELIGIBLE"
+            ? "text-[var(--color-badge-eligible-text)]"
+            : ev.verdict === "INSUFFICIENT_INFO"
+              ? "text-[var(--color-badge-warn-text)]"
+              : "text-[var(--color-text-placeholder)]";
+
         return (
           <li
             key={ev.slug}
             id={`scheme-card-${ev.slug}`}
             tabIndex={-1}
-            className={`scroll-mt-4 rounded-xl border bg-[var(--color-bg-elevated)] p-3.5 transition-all focus:outline-none ${
+            className={`scroll-mt-4 rounded-xl px-2.5 py-3 transition-colors focus:outline-none ${
               isHighlighted
-                ? "border-[var(--color-accent-solid)] ring-2 ring-[var(--color-accent-solid)]/25"
-                : "border-[var(--color-border-subtle)] hover:border-[var(--color-border-default)]"
+                ? "bg-[var(--color-bg-elevated)] ring-1 ring-[var(--color-accent-solid)]/35"
+                : "hover:bg-[var(--color-bg-elevated)]/55"
             }`}
           >
-            {/* Top meta row: single verdict badge + quiet text metadata + external portal link */}
+            {/* Top meta row: single quiet dot + label + meta + external link */}
             <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <div className="flex min-w-0 items-center gap-2 text-[0.6875rem]">
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ${
-                    ev.verdict === "ELIGIBLE"
-                      ? "bg-[var(--color-badge-eligible-bg)] text-[var(--color-badge-eligible-text)]"
-                      : ev.verdict === "INSUFFICIENT_INFO"
-                        ? "bg-[var(--color-badge-warn-bg)] text-[var(--color-badge-warn-text)]"
-                        : "bg-[var(--color-badge-muted-bg)] text-[var(--color-badge-muted-text)]"
-                  }`}
+                  className={`inline-flex shrink-0 items-center gap-1.5 font-medium ${statusTextClass}`}
                 >
-                  {ev.verdict === "ELIGIBLE" ? (
-                    <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  ) : ev.verdict === "INSUFFICIENT_INFO" ? (
-                    <CircleHelp className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <XCircle className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  )}
+                  <span
+                    aria-hidden="true"
+                    className={`h-1.5 w-1.5 rounded-full ${dotClass}`}
+                  />
                   <span>
                     {ev.verdict === "ELIGIBLE"
                       ? t(lang, "verdict.eligible")
@@ -181,7 +197,13 @@ export function SchemeList({
                         : t(lang, "verdict.ineligible")}
                   </span>
                 </span>
-                <span className="truncate text-[0.6875rem] text-[var(--color-text-secondary)]">
+                <span
+                  aria-hidden="true"
+                  className="text-[var(--color-text-placeholder)] opacity-50"
+                >
+                  ·
+                </span>
+                <span className="truncate text-[var(--color-text-placeholder)]">
                   {levelLabel} · {translatedMode}
                 </span>
               </div>
@@ -192,21 +214,21 @@ export function SchemeList({
                 rel="noopener noreferrer"
                 aria-label={`${title} — ${t(lang, "scheme.officialPortal")}`}
                 title={t(lang, "scheme.officialPortal")}
-                className="schemio-btn grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[var(--color-text-secondary)] no-underline hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
+                className="schemio-btn grid h-6 w-6 shrink-0 place-items-center rounded-md text-[var(--color-text-placeholder)] no-underline hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
               >
-                <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <ExternalLink className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
               </a>
             </div>
 
-            <h3 className="mt-2 text-[0.875rem] font-semibold leading-[1.35] text-[var(--color-text-heading)]">
+            <h3 className="mt-1 text-[0.875rem] font-medium leading-[1.35] text-[var(--color-text-heading)]">
               {title}
             </h3>
-            <p className="mt-0.5 line-clamp-2 text-[0.8125rem] leading-[1.45] text-[var(--color-text-secondary)]">
+            <p className="mt-0.5 line-clamp-2 text-[0.8125rem] leading-[1.45] text-[var(--color-text-secondary)] opacity-85">
               {doc.benefitSummary}
             </p>
 
             {ev.verdict === "INSUFFICIENT_INFO" && missingFacts.length > 0 && (
-              <p className="mt-2 text-[0.75rem] text-[var(--color-badge-warn-text)]">
+              <p className="mt-1.5 text-[0.75rem] leading-[1.4] text-[var(--color-text-placeholder)]">
                 {t(lang, "scheme.missingPrefix", {
                   items: missingFacts.join(", "),
                 })}
@@ -214,23 +236,20 @@ export function SchemeList({
             )}
 
             {totalClauses > 0 && (
-              <details
-                open={isHighlighted}
-                className="group mt-2.5 border-t border-[var(--color-border-hairline)] pt-2"
-              >
-                <summary className="flex min-h-7 cursor-pointer list-none items-center justify-between text-[0.75rem] font-medium text-[var(--color-text-secondary)] hover:text-[var(--color-text-heading)]">
+              <details open={isHighlighted} className="group mt-2">
+                <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-[0.75rem] font-medium text-[var(--color-text-placeholder)] transition-colors hover:text-[var(--color-text-secondary)] [&::-webkit-details-marker]:hidden">
                   <span className="tabular-nums">
                     {t(lang, "scheme.whyProof")} ({totalClauses})
                   </span>
                   <ChevronDown
-                    className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-180"
-                    strokeWidth={1.75}
+                    className="h-3 w-3 shrink-0 transition-transform duration-150 group-open:rotate-180"
+                    strokeWidth={1.85}
                     aria-hidden="true"
                   />
                 </summary>
-                <div className="mt-2 space-y-2.5">
+                <div className="mt-1.5 border-s border-[var(--color-border-subtle)] ps-3">
                   {ev.failed.hardExclusions.length > 0 && (
-                    <ul className="space-y-1.5">
+                    <ul className="divide-y divide-[var(--color-border-hairline)]">
                       {ev.failed.hardExclusions.map((p) => (
                         <CitationRow
                           key={p.predicate.id}
@@ -243,7 +262,7 @@ export function SchemeList({
                   )}
 
                   {ev.failed.fixableGaps.length > 0 && (
-                    <ul className="space-y-1.5">
+                    <ul className="divide-y divide-[var(--color-border-hairline)]">
                       {ev.failed.fixableGaps.map((p) => (
                         <CitationRow
                           key={p.predicate.id}
@@ -256,7 +275,7 @@ export function SchemeList({
                   )}
 
                   {ev.passed.length > 0 && (
-                    <ul className="space-y-1.5">
+                    <ul className="divide-y divide-[var(--color-border-hairline)]">
                       {ev.passed.map((p) => (
                         <CitationRow
                           key={p.predicate.id}

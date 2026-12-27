@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import {
+  ArrowRight,
   ArrowUpRight,
   Bell,
   Bookmark,
@@ -16,10 +18,10 @@ import {
   LogOut,
   MapPin,
   Menu,
+  MessageSquare,
   Moon,
   Search,
   SlidersHorizontal,
-  Sparkles,
   Sun,
   User,
   X,
@@ -41,6 +43,7 @@ import {
 } from "@/lib/schemes/client";
 import { DocumentsMapSchema, type DocumentsMap } from "@/lib/types/documents";
 import {
+  computeProfileCompleteness,
   DEFAULT_PROFILE,
   type AreaOption,
   type CategoryOption,
@@ -57,8 +60,41 @@ import {
   toggleThemeWithTransition,
   type ThemePreference,
 } from "@/lib/theme";
+import { AnimatedCounter } from "@/components/ui/animated-counter";
+import { NotificationBell } from "@/components/ui/notification-bell";
+import {
+  ThemeSelector,
+  type ThemeOption,
+} from "@/components/ui/theme-selector";
 import { PersonalizedSelect, type SelectOption } from "./PersonalizedSelect";
 import { SchemioLogo } from "./SchemioLogo";
+
+const SCHEMIO_THEMES: ThemeOption[] = [
+  {
+    value: "light",
+    label: "Day",
+    colors: {
+      sidebar: "#f3f4ec",
+      panel: "#fafaf5",
+      border: "rgba(56, 67, 43, 0.14)",
+      strong: "#38432b",
+      muted: "#e7ead7",
+      tile: "#ffffff",
+    },
+  },
+  {
+    value: "dark",
+    label: "Night",
+    colors: {
+      sidebar: "#111b17",
+      panel: "#0e1613",
+      border: "rgba(226, 234, 218, 0.12)",
+      strong: "#e6e8d5",
+      muted: "#1d2d27",
+      tile: "#16231e",
+    },
+  },
+];
 
 type NavSection = "all" | "eligible" | "saved";
 type ChipFilter =
@@ -187,23 +223,32 @@ function getHostnameLabel(url: string): string {
 function StatusPill({ status }: { status: SchemeVerdictStatus }) {
   if (status === "eligible") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-badge-eligible-bg)] px-2.5 py-0.5 text-[0.75rem] font-semibold text-[var(--color-badge-eligible-text)]">
-        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 text-[0.75rem] font-medium text-[var(--color-badge-eligible-text)]">
+        <span
+          aria-hidden="true"
+          className="h-1.5 w-1.5 rounded-full bg-[var(--color-badge-eligible-text)]"
+        />
         <span>Eligible</span>
       </span>
     );
   }
   if (status === "needs_info") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-badge-warn-bg)] px-2.5 py-0.5 text-[0.75rem] font-semibold text-[var(--color-badge-warn-text)]">
-        <CircleHelp className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 text-[0.75rem] font-medium text-[var(--color-badge-warn-text)]">
+        <span
+          aria-hidden="true"
+          className="h-1.5 w-1.5 rounded-full bg-[var(--color-badge-warn-text)]"
+        />
         <span>Needs info</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--color-badge-muted-bg)] px-2.5 py-0.5 text-[0.75rem] font-medium text-[var(--color-badge-muted-text)]">
-      <XCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.85} aria-hidden="true" />
+    <span className="inline-flex items-center gap-1.5 text-[0.75rem] font-medium text-[var(--color-text-placeholder)]">
+      <span
+        aria-hidden="true"
+        className="h-1.5 w-1.5 rounded-full bg-[var(--color-text-placeholder)] opacity-60"
+      />
       <span>Not eligible</span>
     </span>
   );
@@ -223,6 +268,7 @@ const MODE_RANK: Record<DisplayMode, number> = {
 
 export function DashboardWorkspace() {
   const router = useRouter();
+  const reduced = !!useReducedMotion();
   const [profile, setProfile] = useState<DashboardProfile>(DEFAULT_PROFILE);
   const [isProfileLoading, setIsProfileLoading] = useState(true);
   const [liveSchemes, setLiveSchemes] = useState<SchemeRuleDocument[]>([]);
@@ -557,6 +603,11 @@ export function DashboardWorkspace() {
     [evaluated]
   );
 
+  const profileCompleteness = useMemo(
+    () => computeProfileCompleteness(profile),
+    [profile]
+  );
+
   const needsInfoSummary = useMemo(() => {
     const schemesNeedingInfo = evaluated.filter(
       (item) => item.status === "needs_info"
@@ -699,31 +750,45 @@ export function DashboardWorkspace() {
                   setNavSection(id);
                   if (inDrawer) mobileDrawerRef.current?.close();
                 }}
-                className={`schemio-btn flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 text-[0.875rem] ${
+                className={`schemio-btn relative flex min-h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 text-[0.875rem] ${
                   active
-                    ? "bg-[var(--color-bg-auth-pill)] font-semibold text-[var(--color-text-heading)]"
-                    : "font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
+                    ? "font-medium text-[var(--color-text-heading)]"
+                    : "font-normal text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)]/60 hover:text-[var(--color-text-heading)]"
                 }`}
               >
-                <span className="flex min-w-0 items-center gap-2.5">
-                  <Icon className="h-4 w-4 shrink-0" strokeWidth={active ? 2 : 1.75} aria-hidden="true" />
+                {active && !inDrawer && (
+                  <motion.span
+                    layoutId="dash-nav-active"
+                    aria-hidden="true"
+                    transition={{ type: "spring", duration: 0.28, bounce: 0.12 }}
+                    className="absolute inset-0 rounded-lg bg-[var(--color-bg-surface-hover)]"
+                  />
+                )}
+                {active && inDrawer && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-lg bg-[var(--color-bg-surface-hover)]"
+                  />
+                )}
+                <span className="relative z-10 flex min-w-0 items-center gap-2.5">
+                  <Icon className="h-4 w-4 shrink-0 opacity-80" strokeWidth={active ? 2 : 1.75} aria-hidden="true" />
                   <span className="truncate">{label}</span>
                 </span>
-                <span className="shrink-0 tabular-nums text-[0.75rem] opacity-75">
-                  {count}
+                <span className="relative z-10 shrink-0 tabular-nums text-[0.75rem] text-[var(--color-text-placeholder)]">
+                  <AnimatedCounter value={count} duration={0.45} />
                 </span>
               </button>
             );
           })}
 
-          <div className="my-2 border-t border-[var(--color-border-subtle)]/70" />
+          <div className="my-2.5 border-t border-[var(--color-border-hairline)]" />
 
           <Link
             href="/copilot"
-            className="schemio-btn flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 text-[0.875rem] font-medium text-[var(--color-text-secondary)] no-underline hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
+            className="schemio-btn flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[0.875rem] font-normal text-[var(--color-text-secondary)] no-underline hover:bg-[var(--color-bg-surface-hover)]/60 hover:text-[var(--color-text-heading)]"
           >
-            <Sparkles className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            <span>Open in Co-Pilot</span>
+            <MessageSquare className="h-4 w-4 shrink-0 opacity-80" strokeWidth={1.75} aria-hidden="true" />
+            <span>Co-Pilot</span>
           </Link>
 
           <Link
@@ -731,9 +796,9 @@ export function DashboardWorkspace() {
             onClick={() => {
               if (inDrawer) mobileDrawerRef.current?.close();
             }}
-            className="schemio-btn flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 text-[0.875rem] font-medium text-[var(--color-text-secondary)] no-underline hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
+            className="schemio-btn flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[0.875rem] font-normal text-[var(--color-text-secondary)] no-underline hover:bg-[var(--color-bg-surface-hover)]/60 hover:text-[var(--color-text-heading)]"
           >
-            <Bell className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <Bell className="h-4 w-4 shrink-0 opacity-80" strokeWidth={1.75} aria-hidden="true" />
             <span>WhatsApp alerts</span>
           </Link>
 
@@ -742,23 +807,23 @@ export function DashboardWorkspace() {
             onClick={() => {
               if (inDrawer) mobileDrawerRef.current?.close();
             }}
-            className="schemio-btn flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 text-[0.875rem] font-medium text-[var(--color-text-secondary)] no-underline hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
+            className="schemio-btn flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[0.875rem] font-normal text-[var(--color-text-secondary)] no-underline hover:bg-[var(--color-bg-surface-hover)]/60 hover:text-[var(--color-text-heading)]"
           >
-            <FlaskConical className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <FlaskConical className="h-4 w-4 shrink-0 opacity-80" strokeWidth={1.75} aria-hidden="true" />
             <span>Sandbox</span>
           </Link>
         </nav>
       </div>
 
-      {/* Bottom Profile Card & Utilities */}
-      <div className="space-y-3">
-        <div className="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-canvas)]/70 p-3">
+      {/* Bottom Profile Completeness & Account Row */}
+      <div className="space-y-3 border-t border-[var(--color-border-hairline)] pt-3.5">
+        <div className="px-1">
           <div className="flex items-center justify-between gap-2">
             <Link
               href="/profile"
-              className="text-[0.75rem] font-semibold text-[var(--color-text-heading)] no-underline hover:underline"
+              className="text-[0.75rem] font-medium text-[var(--color-text-heading)] no-underline hover:underline"
             >
-              Your profile
+              Profile
             </Link>
             <button
               type="button"
@@ -766,46 +831,64 @@ export function DashboardWorkspace() {
                 if (inDrawer) mobileDrawerRef.current?.close();
                 profileDrawerRef.current?.showModal();
               }}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-1.5 py-0.5 text-[0.75rem] font-medium text-[var(--color-accent-solid)] hover:underline"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-[0.6875rem] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
             >
               <SlidersHorizontal className="h-3 w-3 shrink-0" aria-hidden="true" />
-              <span>Edit</span>
+              <span>Quick edit</span>
             </button>
           </div>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {isProfileLoading ? (
-              <div className="flex gap-1.5" aria-hidden="true">
-                <span className="h-5 w-20 animate-pulse rounded-full bg-[var(--color-bg-auth-pill)]" />
-                <span className="h-5 w-14 animate-pulse rounded-full bg-[var(--color-bg-auth-pill)]" />
-              </div>
-            ) : profileSummaryChips.length > 0 ? (
-              profileSummaryChips.map((chip) => (
-                <span
-                  key={chip}
-                  className="rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-card)] px-2.5 py-0.5 text-[0.6875rem] font-medium text-[var(--color-text-secondary)]"
-                >
-                  {chip}
-                </span>
-              ))
-            ) : (
-              <span className="text-[0.75rem] text-[var(--color-text-secondary)]">
-                Add details to match faster
-              </span>
-            )}
+
+          {/* Crisp minimal completeness track */}
+          <div className="mt-2 flex items-center gap-2">
+            <div className="h-1 flex-1 overflow-hidden rounded-full bg-[var(--color-border-subtle)]">
+              <div
+                className="h-full rounded-full bg-[var(--color-accent-solid)] transition-[width] duration-300 ease-out"
+                style={{ width: `${isProfileLoading ? 0 : profileCompleteness.percent}%` }}
+              />
+            </div>
+            <span className="shrink-0 tabular-nums text-[0.6875rem] text-[var(--color-text-placeholder)]">
+              {isProfileLoading ? "—" : `${profileCompleteness.percent}%`}
+            </span>
           </div>
+
+          {!isProfileLoading && profileSummaryChips.length > 0 ? (
+            <p className="mt-1.5 truncate text-[0.6875rem] text-[var(--color-text-placeholder)]">
+              {profileSummaryChips.join(" · ")}
+            </p>
+          ) : !isProfileLoading ? (
+            <p className="mt-1.5 text-[0.6875rem] text-[var(--color-text-placeholder)]">
+              Add details to match faster
+            </p>
+          ) : null}
         </div>
 
-        <div className="flex items-center justify-between gap-1.5">
-          <div className="inline-flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-full px-2 text-[0.8125rem] font-medium text-[var(--color-text-primary)]">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--color-bg-auth-pill)] text-[var(--color-text-heading)]">
+        <div className="flex items-center justify-between gap-1">
+          <Link
+            href="/profile"
+            className="schemio-btn inline-flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 text-[0.8125rem] font-medium text-[var(--color-text-primary)] no-underline hover:bg-[var(--color-bg-surface-hover)]/60"
+          >
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-bg-surface-hover)] text-[var(--color-text-heading)]">
               <User className="h-3.5 w-3.5" strokeWidth={1.85} aria-hidden="true" />
             </span>
             {isProfileLoading ? (
-              <span className="h-3.5 w-20 animate-pulse rounded-full bg-[var(--color-bg-auth-pill)]" />
+              <span className="h-3 w-20 animate-pulse rounded-full bg-[var(--color-bg-surface-hover)]" />
             ) : (
               <span className="truncate">{profile.name}</span>
             )}
-          </div>
+          </Link>
+
+          <NotificationBell
+            count={eligibleCount}
+            size={32}
+            color="green"
+            title="WhatsApp alerts"
+            aria-label="Open WhatsApp alerts"
+            onClick={() => {
+              if (inDrawer) mobileDrawerRef.current?.close();
+              router.push("/alerts");
+            }}
+            className="shrink-0 bg-transparent hover:bg-[var(--color-bg-surface-hover)]"
+          />
 
           <button
             type="button"
@@ -813,7 +896,7 @@ export function DashboardWorkspace() {
             disabled={isSigningOut}
             aria-label="Sign out"
             title="Sign out"
-            className="schemio-btn grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)] disabled:opacity-50"
+            className="schemio-btn grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-lg text-[var(--color-text-placeholder)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)] disabled:opacity-50"
           >
             <LogOut className="h-[15px] w-[15px]" strokeWidth={1.75} aria-hidden="true" />
           </button>
@@ -824,13 +907,13 @@ export function DashboardWorkspace() {
             aria-label={
               isDarkRendered ? "Switch to day mode" : "Switch to night mode"
             }
-            className="schemio-btn grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-[var(--color-text-primary)] hover:bg-[var(--color-bg-surface-hover)]"
+            className="schemio-btn grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-lg text-[var(--color-text-placeholder)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
           >
             <span className="theme-toggle-icon theme-icon-to-dark" aria-hidden="true">
-              <Moon className="h-[16px] w-[16px]" strokeWidth={1.75} />
+              <Moon className="h-[15px] w-[15px]" strokeWidth={1.75} />
             </span>
             <span className="theme-toggle-icon theme-icon-to-light" aria-hidden="true">
-              <Sun className="h-[16px] w-[16px]" strokeWidth={1.75} />
+              <Sun className="h-[15px] w-[15px]" strokeWidth={1.75} />
             </span>
           </button>
         </div>
@@ -839,18 +922,18 @@ export function DashboardWorkspace() {
   );
 
   return (
-    <div className="min-h-[100dvh] w-full bg-[var(--color-bg-dash-canvas)] p-3 text-[var(--color-text-primary)] sm:p-4">
+    <div className="min-h-[100dvh] w-full bg-[var(--color-bg-base)] text-[var(--color-text-primary)]">
       <div role="status" aria-live="polite" className="sr-only">
         {announcement}
       </div>
 
       {/* Mobile Top Bar */}
-      <header className="mb-3 flex items-center justify-between rounded-[18px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-rail)] px-3 py-2 shadow-[var(--shadow-dash-surface)] lg:hidden">
+      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-[var(--color-border-hairline)] bg-[var(--color-bg-base)]/95 px-3 backdrop-blur-md lg:hidden">
         <button
           type="button"
           onClick={() => mobileDrawerRef.current?.showModal()}
           aria-label="Open navigation menu"
-          className="schemio-btn inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-[var(--color-text-primary)]"
+          className="schemio-btn inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-[var(--color-text-primary)] hover:bg-[var(--color-bg-surface-hover)]"
         >
           <Menu className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
         </button>
@@ -858,8 +941,8 @@ export function DashboardWorkspace() {
           href="/"
           className="inline-flex items-center gap-2 text-[var(--color-text-heading)] no-underline"
         >
-          <SchemioLogo className="h-[22px] w-[22px]" />
-          <span className="text-[1rem] font-semibold tracking-[-0.02em]">
+          <SchemioLogo className="h-5 w-5" />
+          <span className="text-[0.9375rem] font-semibold tracking-[-0.02em]">
             Schemio
           </span>
         </Link>
@@ -869,272 +952,327 @@ export function DashboardWorkspace() {
           aria-label={
             isDarkRendered ? "Switch to day mode" : "Switch to night mode"
           }
-          className="schemio-btn grid h-10 w-10 cursor-pointer place-items-center rounded-full text-[var(--color-text-primary)]"
+          className="schemio-btn grid h-9 w-9 cursor-pointer place-items-center rounded-lg text-[var(--color-text-primary)] hover:bg-[var(--color-bg-surface-hover)]"
         >
           <span className="theme-toggle-icon theme-icon-to-dark" aria-hidden="true">
-            <Moon className="h-[16px] w-[16px]" strokeWidth={1.75} />
+            <Moon className="h-4 w-4" strokeWidth={1.75} />
           </span>
           <span className="theme-toggle-icon theme-icon-to-light" aria-hidden="true">
-            <Sun className="h-[16px] w-[16px]" strokeWidth={1.75} />
+            <Sun className="h-4 w-4" strokeWidth={1.75} />
           </span>
         </button>
       </header>
 
-      {/* Main Split Shell Matching Wireframe: Floating Left Rail + Top Pill Bar + 3-Col Grid */}
-      <div className="mx-auto grid min-h-[calc(100dvh-2rem)] max-w-[1440px] grid-cols-1 gap-4 lg:grid-cols-[248px_minmax(0,1fr)]">
-        {/* Desktop Floating Left Sidebar Navbar */}
+      {/* Full-bleed Architectural Split Shell: Quiet Hairline Rail + Open Editorial Canvas */}
+      <div className="grid min-h-[100dvh] grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)]">
+        {/* Desktop Quiet Left Sidebar Rail */}
         <aside
           aria-label="Dashboard navigation"
-          className="hidden lg:sticky lg:top-4 lg:flex lg:h-[calc(100dvh-2rem)] lg:flex-col lg:rounded-[24px] lg:border lg:border-[var(--color-border-subtle)] lg:bg-[var(--color-bg-dash-rail)] lg:p-4 lg:shadow-[var(--shadow-dash-surface)]"
+          className="schemio-scroll hidden lg:sticky lg:top-0 lg:flex lg:h-[100dvh] lg:flex-col lg:overflow-y-auto lg:overscroll-contain lg:border-e lg:border-[var(--color-border-hairline)] lg:bg-[var(--color-bg-rail)] lg:p-4"
         >
           {renderSidebarContent(false)}
         </aside>
 
         {/* Main Schemes Workspace */}
-        <main id="main-content" className="flex min-w-0 flex-col gap-4">
-          <>
-              {/* Top Horizontal Pill Toolbar (Matching Wireframe Bar) */}
-              <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-[20px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-card)] px-3 py-2.5 shadow-[var(--shadow-dash-surface)]">
-                {/* Filter Pills */}
-                <div
-                  role="group"
-                  aria-label="Filter schemes"
-                  className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto"
-                >
-                  {CHIP_FILTERS.map((chip) => {
-                    const active = chipFilter === chip.id;
-                    return (
-                      <button
-                        key={chip.id}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => setChipFilter(chip.id)}
-                        className={`schemio-btn inline-flex min-h-9 shrink-0 cursor-pointer items-center rounded-full px-3.5 text-[0.8125rem] font-medium ${
-                          active
-                            ? "bg-[var(--color-accent-solid)] text-[var(--color-text-on-accent)]"
-                            : "bg-[var(--color-bg-auth-pill)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-auth-pill-hover)] hover:text-[var(--color-text-heading)]"
-                        }`}
-                      >
-                        {chip.label}
-                      </button>
-                    );
-                  })}
-                </div>
+        <main
+          id="main-content"
+          className="mx-auto flex w-full max-w-[1180px] min-w-0 flex-col gap-6 px-4 py-6 sm:px-8 sm:py-8"
+        >
+          {/* Editorial Page Header + Quiet Co-Pilot Action */}
+          <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="min-w-0">
+              <h1 className="font-serif text-[clamp(1.75rem,3vw,2.25rem)] font-normal leading-[1.12] tracking-[-0.025em] text-[var(--color-text-heading)]">
+                {navSection === "eligible"
+                  ? "Eligible schemes"
+                  : navSection === "saved"
+                    ? "Saved schemes"
+                    : "Your schemes"}
+              </h1>
+              <p className="mt-1.5 text-[0.875rem] text-[var(--color-text-secondary)]">
+                {isSchemesLoading ? (
+                  "Checking official rules against your profile…"
+                ) : needsInfoSummary.schemeCount > 0 ? (
+                  <>
+                    <AnimatedCounter
+                      value={evaluated.length}
+                      duration={0.45}
+                      className="font-medium text-[var(--color-text-heading)]"
+                    />{" "}
+                    official schemes ·{" "}
+                    <AnimatedCounter
+                      value={eligibleCount}
+                      duration={0.45}
+                      className="font-medium text-[var(--color-badge-eligible-text)]"
+                    />{" "}
+                    eligible · answer{" "}
+                    <AnimatedCounter
+                      value={needsInfoSummary.questionCount}
+                      duration={0.45}
+                      className="font-medium text-[var(--color-text-heading)]"
+                    />{" "}
+                    quick {needsInfoSummary.questionCount === 1 ? "question" : "questions"} to verify{" "}
+                    <AnimatedCounter value={needsInfoSummary.schemeCount} duration={0.45} />
+                  </>
+                ) : (
+                  <>
+                    <span className="tabular-nums font-medium text-[var(--color-text-heading)]">
+                      {evaluated.length}
+                    </span>{" "}
+                    official schemes checked ·{" "}
+                    <span className="tabular-nums font-medium text-[var(--color-badge-eligible-text)]">
+                      {eligibleCount}
+                    </span>{" "}
+                    eligible
+                  </>
+                )}
+              </p>
+            </div>
 
-                {/* Search + Sort */}
-                <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
-                  <div className="relative min-w-0 flex-1 sm:w-[210px]">
-                    <Search
-                      aria-hidden="true"
-                      className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--color-text-placeholder)]"
-                      strokeWidth={1.75}
-                    />
-                    <input
-                      type="search"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      aria-label="Search schemes"
-                      placeholder="Search schemes…"
-                      className="auth-input h-9 w-full rounded-full ps-9 pe-8 text-[1rem] sm:text-[0.8125rem]"
-                    />
-                    {searchQuery && (
-                      <button
-                        type="button"
-                        onClick={() => setSearchQuery("")}
-                        aria-label="Clear search"
-                        className="absolute end-1.5 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:text-[var(--color-text-heading)]"
-                      >
-                        <X className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
+            {!isSchemesLoading && needsInfoSummary.schemeCount > 0 && (
+              <Link
+                href="/copilot"
+                className="schemio-btn inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--color-accent-solid)] px-4 text-[0.8125rem] font-medium text-[var(--color-text-on-accent)] no-underline shadow-[var(--shadow-dash-surface)] hover:bg-[var(--color-accent-solid-hover)]"
+              >
+                <span>Verify in Co-Pilot</span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+              </Link>
+            )}
+          </header>
+
+          {/* Clean Borderless Toolbar: Sliding Filter Pills + Recessed Search + Full-width Sort */}
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border-hairline)] pb-4">
+            <div
+              role="group"
+              aria-label="Filter schemes"
+              className="no-scrollbar -ms-1 flex min-w-0 items-center gap-1 overflow-x-auto"
+            >
+              {CHIP_FILTERS.map((chip) => {
+                const active = chipFilter === chip.id;
+                return (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setChipFilter(chip.id)}
+                    className={`schemio-btn relative inline-flex h-8 shrink-0 cursor-pointer items-center rounded-full px-3 text-[0.8125rem] font-medium transition-colors ${
+                      active
+                        ? "text-[var(--color-text-on-accent)]"
+                        : "text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)]/65 hover:text-[var(--color-text-heading)]"
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="dash-chip-pill"
+                        aria-hidden="true"
+                        transition={{ type: "spring", duration: 0.28, bounce: 0.14 }}
+                        className="absolute inset-0 rounded-full bg-[var(--color-accent-solid)]"
+                      />
                     )}
-                  </div>
+                    <span className="relative z-10">{chip.label}</span>
+                  </button>
+                );
+              })}
+            </div>
 
-                  <div className="w-[138px] shrink-0">
-                    <span id="dash-sort-label" className="sr-only">
-                      Sort schemes
-                    </span>
-                    <PersonalizedSelect
-                      id="dash-sort"
-                      name="sort"
-                      labelId="dash-sort-label"
-                      value={sortMode}
-                      onChange={(v) => setSortMode(v as SortMode)}
-                      options={SORT_OPTIONS}
-                      placeholder="Sort"
-                    />
-                  </div>
-                </div>
+            <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
+              <div className="relative min-w-0 flex-1 sm:w-[216px]">
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--color-text-placeholder)]"
+                  strokeWidth={1.75}
+                />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  aria-label="Search schemes"
+                  placeholder="Search schemes…"
+                  className="h-9 w-full rounded-full border border-transparent bg-[var(--color-bg-surface-hover)]/60 ps-9 pe-8 text-[1rem] text-[var(--color-text-heading)] placeholder:text-[var(--color-text-placeholder)] transition-colors focus:border-[var(--color-border-subtle)] focus:bg-[var(--color-bg-elevated)] focus:outline-none sm:text-[0.8125rem]"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    aria-label="Clear search"
+                    className="absolute end-1.5 top-1/2 inline-flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:text-[var(--color-text-heading)]"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )}
               </div>
 
-              {/* Deep-link Co-Pilot verification CTA when schemes still need facts */}
-              {!isSchemesLoading && needsInfoSummary.schemeCount > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-card)] px-4 py-3 shadow-[var(--shadow-dash-surface)]">
-                  <p className="text-[0.875rem] font-medium text-[var(--color-text-heading)]">
-                    Answer{" "}
-                    <span className="tabular-nums font-semibold">
-                      {needsInfoSummary.questionCount}
-                    </span>{" "}
-                    {needsInfoSummary.questionCount === 1 ? "question" : "questions"}{" "}
-                    to verify{" "}
-                    <span className="tabular-nums font-semibold">
-                      {needsInfoSummary.schemeCount}
-                    </span>{" "}
-                    {needsInfoSummary.schemeCount === 1 ? "scheme" : "schemes"}.
-                  </p>
-                  <Link
-                    href="/copilot"
-                    className="schemio-btn schemio-btn-primary inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-[var(--color-accent-solid)] px-4 text-[0.8125rem] font-medium text-[var(--color-text-on-accent)] no-underline"
-                  >
-                    <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>Open in Co-Pilot</span>
-                  </Link>
-                </div>
-              )}
+              <div className="w-[158px] shrink-0">
+                <span id="dash-sort-label" className="sr-only">
+                  Sort schemes
+                </span>
+                <PersonalizedSelect
+                  id="dash-sort"
+                  name="sort"
+                  labelId="dash-sort-label"
+                  value={sortMode}
+                  onChange={(v) => setSortMode(v as SortMode)}
+                  options={SORT_OPTIONS}
+                  placeholder="Sort"
+                />
+              </div>
+            </div>
+          </div>
 
-              {/* 3-Column Scheme Cards Grid */}
-              {isSchemesLoading ? (
+          {/* 3-Column Scheme Cards Grid */}
+          {isSchemesLoading ? (
+            <div
+              className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+              aria-label="Loading schemes"
+            >
+              {[0, 1, 2, 3, 4, 5].map((i) => (
                 <div
-                  className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
-                  aria-label="Loading schemes"
-                >
-                  {[0, 1, 2, 3, 4, 5].map((i) => (
-                    <div
-                      key={i}
-                      className="h-[220px] animate-pulse rounded-[22px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-card)]"
-                    />
-                  ))}
-                </div>
-              ) : schemesError ? (
-                <div className="flex flex-1 flex-col items-center justify-center rounded-[22px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-card)] px-6 py-16 text-center shadow-[var(--shadow-dash-surface)]">
-                  <p className="text-[1rem] font-semibold text-[var(--color-text-heading)]">
-                    {schemesError}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsSchemesLoading(true);
-                      setSchemesError(null);
-                      void fetchActiveSchemes({ force: true })
-                        .then((docs) => setLiveSchemes(docs))
-                        .catch(() =>
-                          setSchemesError("Could not load official schemes.")
-                        )
-                        .finally(() => setIsSchemesLoading(false));
+                  key={i}
+                  className="h-[228px] animate-pulse rounded-2xl bg-[var(--color-bg-surface-hover)]/55"
+                />
+              ))}
+            </div>
+          ) : schemesError ? (
+            <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-[var(--color-border-hairline)] bg-[var(--color-bg-elevated)] px-6 py-16 text-center">
+              <p className="text-[1rem] font-semibold text-[var(--color-text-heading)]">
+                {schemesError}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsSchemesLoading(true);
+                  setSchemesError(null);
+                  void fetchActiveSchemes({ force: true })
+                    .then((docs) => setLiveSchemes(docs))
+                    .catch(() =>
+                      setSchemesError("Could not load official schemes.")
+                    )
+                    .finally(() => setIsSchemesLoading(false));
+                }}
+                className="schemio-btn mt-4 min-h-10 cursor-pointer rounded-full bg-[var(--color-accent-solid)] px-5 text-[0.875rem] font-medium text-[var(--color-text-on-accent)]"
+              >
+                Retry
+              </button>
+            </div>
+          ) : visibleItems.length === 0 ? (
+            <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-[var(--color-border-hairline)] bg-[var(--color-bg-elevated)] px-6 py-16 text-center">
+              <p className="text-[1rem] font-semibold text-[var(--color-text-heading)]">
+                No schemes match these filters
+              </p>
+              <p className="mt-1 text-[0.875rem] text-[var(--color-text-secondary)]">
+                Try clearing your search or switching back to all schemes.
+              </p>
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="schemio-btn mt-4 min-h-10 cursor-pointer rounded-full bg-[var(--color-accent-solid)] px-5 text-[0.875rem] font-medium text-[var(--color-text-on-accent)]"
+              >
+                Reset filters
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {visibleItems.map(({ scheme, status, mode, displayName }, idx) => {
+                const isSaved = savedIds.includes(scheme.slug);
+                const deadlineLabel = scheme.deadline
+                  ? scheme.deadline.type === "rolling"
+                    ? "Rolling"
+                    : scheme.deadline.date ?? scheme.deadline.label
+                  : null;
+                return (
+                  <motion.article
+                    key={scheme.slug}
+                    initial={reduced ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                      duration: reduced ? 0 : 0.22,
+                      delay: reduced ? 0 : Math.min(idx * 0.025, 0.16),
+                      ease: [0.23, 1, 0.32, 1],
                     }}
-                    className="schemio-btn schemio-btn-primary mt-4 min-h-10 cursor-pointer rounded-full bg-[var(--color-accent-solid)] px-5 text-[0.875rem] font-medium text-[var(--color-text-on-accent)]"
+                    className="group flex min-w-0 flex-col justify-between rounded-2xl border border-[var(--color-border-hairline)] bg-[var(--color-bg-elevated)] p-5 shadow-[var(--shadow-dash-surface)] transition-[transform,box-shadow,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:border-[var(--color-border-subtle)] hover:shadow-[var(--shadow-dash-card-hover)]"
                   >
-                    Retry
-                  </button>
-                </div>
-              ) : visibleItems.length === 0 ? (
-                <div className="flex flex-1 flex-col items-center justify-center rounded-[22px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-card)] px-6 py-16 text-center shadow-[var(--shadow-dash-surface)]">
-                  <p className="text-[1rem] font-semibold text-[var(--color-text-heading)]">
-                    No schemes match these filters
-                  </p>
-                  <p className="mt-1 text-[0.875rem] text-[var(--color-text-secondary)]">
-                    Try clearing your search or switching back to all schemes.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={resetFilters}
-                    className="schemio-btn schemio-btn-primary mt-4 min-h-10 cursor-pointer rounded-full bg-[var(--color-accent-solid)] px-5 text-[0.875rem] font-medium text-[var(--color-text-on-accent)]"
-                  >
-                    Reset filters
-                  </button>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                  {visibleItems.map(({ scheme, status, mode, displayName }) => {
-                    const isSaved = savedIds.includes(scheme.slug);
-                    return (
-                      <article
-                        key={scheme.slug}
-                        className="dash-card flex min-w-0 flex-col justify-between rounded-[22px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-card)] p-5 shadow-[var(--shadow-dash-surface)]"
-                      >
-                        <div>
-                          {/* Top Row: Level + Verdict Pill + Bookmark */}
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-canvas)] px-2.5 py-0.5 text-[0.6875rem] font-medium text-[var(--color-text-secondary)]">
-                                {formatLevelBadge(scheme)}
-                              </span>
-                              <StatusPill status={status} />
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => toggleBookmark(scheme)}
-                              aria-pressed={isSaved}
-                              aria-label={
-                                isSaved
-                                  ? `Remove ${displayName} from saved`
-                                  : `Save ${displayName}`
-                              }
-                              className={`schemio-btn -me-1.5 -mt-1 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full ${
-                                isSaved
-                                  ? "text-[var(--color-accent-solid)]"
-                                  : "text-[var(--color-text-placeholder)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
-                              }`}
-                            >
-                              <Bookmark
-                                className={`h-4 w-4 ${isSaved ? "fill-current" : ""}`}
-                                strokeWidth={1.85}
-                                aria-hidden="true"
-                              />
-                            </button>
-                          </div>
-
-                          {/* Title, Benefit & Department */}
-                          <h2 className="mt-3.5 line-clamp-2 min-w-0 text-[1rem] font-semibold leading-[1.3] tracking-[-0.015em] text-[var(--color-text-heading)]">
-                            {displayName}
-                          </h2>
-                          <p className="mt-1 text-[0.8125rem] font-semibold text-[var(--color-accent-muted)]">
-                            {scheme.benefitSummary}
-                          </p>
-                          <p className="mt-2 line-clamp-2 text-[0.8125rem] leading-[1.5] text-[var(--color-text-secondary)]">
-                            {scheme.department}
-                          </p>
-
-                          {/* Compact Meta Tags */}
-                          <div className="mt-3.5 flex flex-wrap items-center gap-1.5 text-[0.75rem] text-[var(--color-text-secondary)]">
-                            <span className="rounded-full bg-[var(--color-bg-auth-pill)] px-2.5 py-0.5 font-medium">
-                              {mode}
-                            </span>
-                            {scheme.deadline && (
-                              <span className="rounded-full bg-[var(--color-bg-auth-pill)] px-2.5 py-0.5">
-                                {scheme.deadline.type === "rolling"
-                                  ? "Rolling"
-                                  : scheme.deadline.date ?? scheme.deadline.label}
-                              </span>
-                            )}
-                          </div>
+                    <div>
+                      {/* Top Meta Row: Single Quiet Status Dot + Level/Mode + Bookmark */}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2 text-[0.75rem]">
+                          <StatusPill status={status} />
+                          <span
+                            aria-hidden="true"
+                            className="text-[var(--color-text-placeholder)] opacity-45"
+                          >
+                            ·
+                          </span>
+                          <span className="truncate text-[var(--color-text-placeholder)]">
+                            {formatLevelBadge(scheme)}
+                          </span>
                         </div>
 
-                        {/* Footer Actions: Details + Direct Portal Link */}
-                        <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--color-border-subtle)]/70 pt-3.5">
-                          <button
-                            type="button"
-                            onClick={() => openDetails(scheme)}
-                            className="schemio-btn inline-flex min-h-9 cursor-pointer items-center rounded-full px-3 text-[0.8125rem] font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-bg-surface-hover)]"
-                          >
-                            Details
-                          </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleBookmark(scheme)}
+                          aria-pressed={isSaved}
+                          aria-label={
+                            isSaved
+                              ? `Remove ${displayName} from saved`
+                              : `Save ${displayName}`
+                          }
+                          className={`schemio-btn -me-1.5 inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-opacity ${
+                            isSaved
+                              ? "text-[var(--color-accent-solid)] opacity-100"
+                              : "text-[var(--color-text-placeholder)] opacity-55 hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)] hover:opacity-100"
+                          }`}
+                        >
+                          <Bookmark
+                            className={`h-3.5 w-3.5 ${isSaved ? "fill-current" : ""}`}
+                            strokeWidth={1.85}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </div>
 
-                          <a
-                            href={scheme.officialPortalUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="schemio-btn schemio-btn-primary inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-[var(--color-accent-solid)] px-3.5 text-[0.8125rem] font-medium text-[var(--color-text-on-accent)] no-underline"
-                          >
-                            <span>Apply</span>
-                            <ArrowUpRight className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
-                          </a>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              )}
-            </>
+                      {/* Title, Benefit & Quiet Department */}
+                      <h2 className="mt-3 line-clamp-2 min-w-0 text-[1.0625rem] font-semibold leading-[1.3] tracking-[-0.02em] text-[var(--color-text-heading)]">
+                        {displayName}
+                      </h2>
+                      <p className="mt-2 line-clamp-3 text-[0.84375rem] leading-[1.52] text-[var(--color-text-secondary)]">
+                        {scheme.benefitSummary}
+                      </p>
+                      <p className="mt-3 line-clamp-1 text-[0.75rem] text-[var(--color-text-placeholder)]">
+                        {scheme.department}
+                      </p>
+                    </div>
+
+                    {/* Footer: Quiet Meta Left + Details & Apply Right */}
+                    <div className="mt-5 flex items-center justify-between gap-2 border-t border-[var(--color-border-hairline)] pt-3.5">
+                      <span className="truncate text-[0.75rem] text-[var(--color-text-placeholder)]">
+                        {mode}
+                        {deadlineLabel ? ` · ${deadlineLabel}` : ""}
+                      </span>
+
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openDetails(scheme)}
+                          className="schemio-btn inline-flex h-8 cursor-pointer items-center rounded-full px-2.5 text-[0.75rem] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
+                        >
+                          Details
+                        </button>
+
+                        <a
+                          href={scheme.officialPortalUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="schemio-btn inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-[var(--color-bg-surface-hover)] px-3 text-[0.75rem] font-semibold text-[var(--color-text-heading)] no-underline transition-colors hover:bg-[var(--color-accent-solid)] hover:text-[var(--color-text-on-accent)]"
+                        >
+                          <span>Apply</span>
+                          <ArrowUpRight className="h-3 w-3 shrink-0" strokeWidth={2} aria-hidden="true" />
+                        </a>
+                      </div>
+                    </div>
+                  </motion.article>
+                );
+              })}
+            </div>
+          )}
         </main>
       </div>
 
@@ -1573,6 +1711,24 @@ export function DashboardWorkspace() {
                   placeholder="Select"
                 />
               </div>
+            </div>
+
+            {/* Appearance — Rare UI ThemeSelector matched to Schemio tokens */}
+            <div className="border-t border-[var(--color-border-hairline)] pt-4">
+              <span className="mb-2.5 block text-[0.8125rem] font-semibold text-[var(--color-text-heading)]">
+                Appearance
+              </span>
+              <ThemeSelector
+                themes={SCHEMIO_THEMES}
+                value={isDarkRendered ? "dark" : "light"}
+                onChange={(next) => {
+                  if ((next === "dark") !== isDarkRendered) {
+                    handleToggleTheme();
+                  }
+                }}
+                itemClassName="w-28"
+                className="gap-3"
+              />
             </div>
           </div>
 

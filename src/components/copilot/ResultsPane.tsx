@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { motion } from "motion/react";
 import { AlertCircle, ArrowRight, ExternalLink, RotateCcw } from "lucide-react";
 import type { PivotRecommendation, SchemeEvaluation } from "@/lib/engine";
 import { t, type Lang } from "@/lib/i18n";
@@ -105,14 +106,24 @@ export function ResultsPane({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setFilter(opt.key)}
-                  className={`schemio-btn inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[0.75rem] font-medium transition-colors ${
+                  className={`schemio-btn relative inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[0.75rem] font-medium transition-colors ${
                     active
-                      ? "bg-[var(--color-bg-elevated)] text-[var(--color-text-heading)] shadow-[var(--shadow-dash-surface)]"
-                      : "text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
+                      ? "text-[var(--color-text-heading)]"
+                      : "text-[var(--color-text-placeholder)] hover:text-[var(--color-text-secondary)]"
                   }`}
                 >
-                  <span>{opt.label}</span>
-                  <span className="tabular-nums opacity-70">{opt.count}</span>
+                  {active && (
+                    <motion.span
+                      layoutId="dossier-filter-pill"
+                      aria-hidden="true"
+                      transition={{ type: "spring", duration: 0.28, bounce: 0.14 }}
+                      className="absolute inset-0 rounded-full bg-[var(--color-bg-elevated)] shadow-[var(--shadow-dash-surface)]"
+                    />
+                  )}
+                  <span className="relative z-10">{opt.label}</span>
+                  <span className="relative z-10 tabular-nums opacity-65">
+                    {opt.count}
+                  </span>
                 </button>
               );
             })}
@@ -123,7 +134,7 @@ export function ResultsPane({
       {/* Independently scrollable dossier body */}
       <div
         tabIndex={0}
-        className="flex-1 min-h-0 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 focus:outline-none"
+        className="schemio-scroll flex-1 min-h-0 space-y-4 overflow-y-auto overscroll-contain px-4 py-3.5 focus:outline-none"
       >
         <FactsPanel
           lang={lang}

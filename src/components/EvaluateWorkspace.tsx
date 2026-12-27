@@ -27,6 +27,7 @@ import {
   toggleThemeWithTransition,
   type ThemePreference,
 } from "@/lib/theme";
+import { AnimatedCounter } from "@/components/ui/animated-counter";
 import { SchemioLogo } from "./SchemioLogo";
 
 interface EvaluateApiPayload extends EvaluateReport {
@@ -630,7 +631,7 @@ export function EvaluateWorkspace() {
                 <span>Personas passed</span>
               </div>
               <p className="mt-1.5 text-[1.5rem] font-semibold tabular-nums tracking-tight text-[var(--color-text-heading)]">
-                {report.passed}/{report.total}
+                <AnimatedCounter value={report.passed} />/{report.total}
               </p>
             </div>
 
@@ -640,7 +641,7 @@ export function EvaluateWorkspace() {
                 <span>Assertions passed</span>
               </div>
               <p className="mt-1.5 text-[1.5rem] font-semibold tabular-nums tracking-tight text-[var(--color-text-heading)]">
-                {report.assertionsPassed}/{report.assertionsTotal}
+                <AnimatedCounter value={report.assertionsPassed} />/{report.assertionsTotal}
               </p>
             </div>
 
@@ -650,7 +651,7 @@ export function EvaluateWorkspace() {
                 <span>Avg questions</span>
               </div>
               <p className="mt-1.5 text-[1.5rem] font-semibold tabular-nums tracking-tight text-[var(--color-text-heading)]">
-                {report.avgQuestions}
+                <AnimatedCounter value={report.avgQuestions} decimals={1} />
               </p>
             </div>
 
@@ -660,7 +661,7 @@ export function EvaluateWorkspace() {
                 <span>Citation coverage</span>
               </div>
               <p className="mt-1.5 text-[1.5rem] font-semibold tabular-nums tracking-tight text-[var(--color-text-heading)]">
-                {report.citationCoveragePct}%
+                <AnimatedCounter value={report.citationCoveragePct} suffix="%" />
               </p>
             </div>
 

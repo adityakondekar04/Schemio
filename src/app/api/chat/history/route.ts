@@ -161,18 +161,22 @@ export async function DELETE(req: Request) {
     );
   }
 
-  const existing = await prisma.session.findUnique({
-    where: { id: sessionId },
-    select: { id: true, userId: true },
+  // Atomic single-query delete scoped to the signed-in owner (eliminates P2025 races).
+  const deleted = await prisma.session.deleteMany({
+    where: { id: sessionId, userId: user.id },
   });
 
-  if (!existing) {
-    return fail("SESSION_NOT_FOUND", "Chat session not found.", 404);
-  }
-  if (existing.userId !== user.id) {
-    return fail("FORBIDDEN", "You do not have access to this session.", 403);
+  if (deleted.count === 0) {
+    // Distinguish cross-user forbidden attempts from already-deleted rows (idempotent).
+    const other = await prisma.session.findUnique({
+      where: { id: sessionId },
+      select: { id: true, userId: true },
+    });
+    if (other && other.userId !== user.id) {
+      return fail("FORBIDDEN", "You do not have access to this session.", 403);
+    }
+    return ok({ deletedId: sessionId, alreadyDeleted: true });
   }
 
-  await prisma.session.delete({ where: { id: sessionId } });
   return ok({ deletedId: sessionId });
 }

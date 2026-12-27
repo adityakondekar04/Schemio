@@ -168,6 +168,7 @@ export function useCopilot(): UseCopilotResult {
   const caregiverRef = useRef(false);
   const sessionIdRef = useRef<string | null>(null);
   const schemesRef = useRef<SchemeEvaluation[]>([]);
+  const deletingIdsRef = useRef<Set<string>>(new Set());
 
   langRef.current = language;
   caregiverRef.current = caregiverMode;
@@ -410,19 +411,72 @@ export function useCopilot(): UseCopilotResult {
 
   const deleteSessionById = useCallback(
     async (targetId: string) => {
+      // Deduplicate rapid double-clicks on the same row
+      if (deletingIdsRef.current.has(targetId)) return;
+      deletingIdsRef.current.add(targetId);
+
+      // Snapshot previous history for clean rollback on failure
+      let removedItem: CopilotHistoryItem | undefined;
+      let removedIndex = -1;
+      setHistory((prev) => {
+        removedIndex = prev.findIndex((item) => item.id === targetId);
+        if (removedIndex === -1) return prev;
+        removedItem = prev[removedIndex];
+        return prev.filter((item) => item.id !== targetId);
+      });
+
+      const wasActive = sessionIdRef.current === targetId;
+      if (wasActive) {
+        // Cancel any in-flight load/turn for this session and clear UI immediately
+        abortControllerRef.current?.abort();
+        requestSeqRef.current += 1;
+        sessionIdRef.current = null;
+        persistSessionId(null);
+        setSessionId(null);
+        setMessages([]);
+        setFacts({});
+        setProvenance({});
+        setSchemes([]);
+        setPivots([]);
+        setNextQuestion(null);
+        setReadyForReview(false);
+        setUnseenResultChanges(0);
+        setError(null);
+        setStatus("idle");
+      }
+
       try {
         const res = await fetch(
           `/api/chat/history?id=${encodeURIComponent(targetId)}`,
           { method: "DELETE" }
         );
-        if (!res.ok) return;
-        setHistory((prev) => prev.filter((item) => item.id !== targetId));
-        if (sessionIdRef.current === targetId) {
-          persistSessionId(null);
-          await createFreshSession(langRef.current, caregiverRef.current);
+        if (!res.ok) {
+          throw new Error(`DELETE failed (${res.status})`);
+        }
+        if (wasActive) {
+          // Prepare a fresh backend session quietly without blocking the UI
+          void createFreshSession(langRef.current, caregiverRef.current);
         }
       } catch {
-        // Non-fatal
+        // Roll back the row if deletion genuinely failed on the server
+        if (removedItem) {
+          const itemToRestore = removedItem;
+          setHistory((prev) => {
+            if (prev.some((item) => item.id === itemToRestore.id)) return prev;
+            const copy = [...prev];
+            copy.splice(
+              removedIndex >= 0 && removedIndex <= copy.length
+                ? removedIndex
+                : 0,
+              0,
+              itemToRestore
+            );
+            return copy;
+          });
+        }
+        setError(t(langRef.current, "error.sessionCreate"));
+      } finally {
+        deletingIdsRef.current.delete(targetId);
       }
     },
     [createFreshSession]
