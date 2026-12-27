@@ -115,11 +115,36 @@ function topologicalSortKahn(
     }
   }
 
+  // Propagate Step-0 urgency backward through prerequisite edges so any
+  // prerequisite needed to obtain a Step-0 document (e.g. Medical Assessment
+  // before UDID Card) is prioritized ahead of unrelated non-Step-0 paperwork.
+  const unlocksStepZero = new Set<string>();
+  const stack: string[] = [];
+  for (const [id, node] of nodes.entries()) {
+    if (node.isStepZero) {
+      stack.push(id);
+    }
+  }
+  while (stack.length > 0) {
+    const cur = stack.pop()!;
+    for (const prereqId of nodes.get(cur)?.prerequisites ?? []) {
+      if (nodes.has(prereqId) && !unlocksStepZero.has(prereqId)) {
+        unlocksStepZero.add(prereqId);
+        stack.push(prereqId);
+      }
+    }
+  }
+
   const compareNodes = (aId: string, bId: string): number => {
     const a = nodes.get(aId)!;
     const b = nodes.get(bId)!;
     if (a.isStepZero !== b.isStepZero) {
       return a.isStepZero ? -1 : 1;
+    }
+    const aUnlocks = unlocksStepZero.has(aId);
+    const bUnlocks = unlocksStepZero.has(bId);
+    if (aUnlocks !== bUnlocks) {
+      return aUnlocks ? -1 : 1;
     }
     if (a.estimatedDays !== b.estimatedDays) {
       return a.estimatedDays - b.estimatedDays;

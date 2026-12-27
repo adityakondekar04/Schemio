@@ -6,6 +6,15 @@
     "language": "en",
     "caregiverMode": false,
     "openingMessage": "I am 52 years old from Maharashtra with 80% locomotor disability and a BPL card. I don't have a UDID card yet.",
+    "openingFacts": {
+      "age": 52,
+      "state": "Maharashtra",
+      "is_bpl": true,
+      "has_disability": true,
+      "disability_percentage": 80,
+      "disability_type": "locomotor",
+      "has_udid_card": false
+    },
     "facts": {
       "age": 52,
       "gender": "male",
@@ -41,6 +50,15 @@
     "language": "mr",
     "caregiverMode": false,
     "openingMessage": "मी महाराष्ट्रातील 20 वर्षांची विद्यार्थिनी आहे. मला 50% अपंगत्व आहे आणि कुटुंबाचे वार्षिक उत्पन्न ₹45,000 आहे.",
+    "openingFacts": {
+      "age": 20,
+      "gender": "female",
+      "state": "Maharashtra",
+      "annual_family_income_inr": 45000,
+      "occupation": "student",
+      "has_disability": true,
+      "disability_percentage": 50
+    },
     "facts": {
       "age": 20,
       "gender": "female",
@@ -74,6 +92,13 @@
     "language": "hi",
     "caregiverMode": true,
     "openingMessage": "मेरी माँ महाराष्ट्र में रहती हैं, उम्र 58 साल है, सालाना आय ₹1.8 लाख है, लेकिन परिवार के नाम पर एक कार है।",
+    "openingFacts": {
+      "age": 58,
+      "gender": "female",
+      "state": "Maharashtra",
+      "annual_family_income_inr": 180000,
+      "owns_four_wheeler": true
+    },
     "facts": {
       "age": 58,
       "gender": "female",
@@ -103,6 +128,15 @@
     "language": "en",
     "caregiverMode": false,
     "openingMessage": "I am 34, self-employed in Maharashtra with 60% disability and UDID card. I received a wheelchair under ADIP 12 months ago.",
+    "openingFacts": {
+      "age": 34,
+      "state": "Maharashtra",
+      "occupation": "self_employed",
+      "has_disability": true,
+      "disability_percentage": 60,
+      "months_since_last_aid_received": 12,
+      "has_udid_card": true
+    },
     "facts": {
       "age": 34,
       "gender": "male",
@@ -134,6 +168,15 @@
     "language": "en",
     "caregiverMode": false,
     "openingMessage": "I am a 49-year-old farmer in Maharashtra with agricultural land, my son is a regular government employee, and my bank is not Aadhaar-seeded.",
+    "openingFacts": {
+      "age": 49,
+      "gender": "male",
+      "state": "Maharashtra",
+      "occupation": "farmer",
+      "owns_agricultural_land": true,
+      "has_govt_employee_in_family": true,
+      "has_aadhaar_bank_seeded": false
+    },
     "facts": {
       "age": 49,
       "gender": "male",
