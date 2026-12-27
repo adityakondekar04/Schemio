@@ -11,6 +11,10 @@ import {
   seedFactsFromUserProfile,
 } from "@/lib/chat/state";
 import {
+  buildSchemeChecklist,
+  createEmptyWorkflowState,
+} from "@/lib/chat/workflow";
+import {
   evaluateSchemes,
   findPivots,
   formatQuestionForDisplay,
@@ -18,6 +22,7 @@ import {
 } from "@/lib/engine";
 import { fail, ok, parseBody } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
+import { getSchemeGuide } from "@/lib/schemes/guides";
 import { getActiveSchemes, getDocumentDag } from "@/lib/schemes/repository";
 import { QuestionsMapSchema } from "@/lib/types/questions";
 import {
@@ -227,6 +232,30 @@ export async function GET(req: Request) {
 
   const state = hydrateChatState(session);
   const starter = getSessionStarter(state.language, state.caregiverMode);
+  const workflow = state.workflow ?? createEmptyWorkflowState();
+
+  let checklist = null;
+  let selectedSchemeGuide = null;
+  if (workflow.selectedSchemeSlug) {
+    try {
+      const schemes = await resolveSchemesForSeed();
+      const selectedScheme = schemes.find(
+        (s) => s.slug === workflow.selectedSchemeSlug
+      );
+      if (selectedScheme) {
+        const docs = getDocumentDag();
+        checklist = buildSchemeChecklist(
+          selectedScheme,
+          workflow,
+          state.facts,
+          docs
+        );
+        selectedSchemeGuide = getSchemeGuide(selectedScheme);
+      }
+    } catch {
+      // Non-fatal: session still loads even if checklist hydration fails
+    }
+  }
 
   return ok({
     sessionId: session.id,
@@ -237,6 +266,9 @@ export async function GET(req: Request) {
     provenance: state.provenance,
     messages: state.messages,
     asked: state.asked,
+    workflow,
+    ...(checklist ? { checklist } : {}),
+    ...(selectedSchemeGuide ? { selectedSchemeGuide } : {}),
     evaluationSnapshot: session.evaluationSnapshotJson,
     initialPrompt: starter.initialPrompt,
     quickChips: starter.quickChips,

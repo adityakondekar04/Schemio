@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { isAdminEmail } from "@/lib/auth/admin";
 import {
   mergeProfilePatch,
   ProfilePatchSchema,
@@ -69,10 +70,16 @@ export async function GET() {
       ? profile.phone.trim()
       : null);
 
+  const resolvedEmail = accountMeta?.email ?? user.email;
+
   return ok({
-    user,
+    user: {
+      ...user,
+      isAdmin: isAdminEmail(resolvedEmail),
+    },
     account: {
-      email: accountMeta?.email ?? user.email,
+      email: resolvedEmail,
+      isAdmin: isAdminEmail(resolvedEmail),
       phoneE164: resolvedPhone,
       needsPhone: !resolvedPhone,
       createdAt: accountMeta?.createdAt.toISOString(),

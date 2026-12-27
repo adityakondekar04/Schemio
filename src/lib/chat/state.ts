@@ -1,5 +1,10 @@
 import type { DashboardProfile } from "@/lib/types/profile";
 import type {
+  CopilotUiAction,
+  CopilotWorkflowState,
+} from "@/lib/chat/workflow";
+import { hydrateWorkflowState } from "@/lib/chat/workflow";
+import type {
   PivotRecommendation,
   SchemeEvaluation,
   SupportedLanguage,
@@ -21,6 +26,7 @@ export interface ChatMessage {
   content: string;
   timestamp: string;
   factPatch?: Partial<UserProfileFacts>;
+  uiActions?: CopilotUiAction[];
 }
 
 export interface ChatEvaluationSnapshot {
@@ -28,6 +34,8 @@ export interface ChatEvaluationSnapshot {
   schemes: SchemeEvaluation[];
   pivots: PivotRecommendation[];
   readyForReview: boolean;
+  workflow?: CopilotWorkflowState;
+  uiActions?: CopilotUiAction[];
   mode?: "qwen" | "mock";
   updatedAt: string;
 }
@@ -37,6 +45,7 @@ export interface ChatState {
   provenance: FactProvenanceMap;
   messages: ChatMessage[];
   asked: FactKey[];
+  workflow?: CopilotWorkflowState;
   language: SupportedLanguage;
   caregiverMode: boolean;
 }
@@ -294,11 +303,14 @@ export function hydrateChatState(row: {
     }
   }
 
+  const workflow = hydrateWorkflowState(row.evaluationSnapshotJson, facts);
+
   return {
     facts,
     provenance,
     messages: trimMessages(messages),
     asked,
+    workflow,
     language,
     caregiverMode: Boolean(row.caregiverMode),
   };

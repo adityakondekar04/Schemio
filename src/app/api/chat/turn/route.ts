@@ -10,6 +10,7 @@ import {
   generateGroundedReply,
   type NeedsConfirmationItem,
 } from "@/lib/ai/qwen";
+import { extractDocumentIntents } from "@/lib/ai/document-nlu";
 import { mergeProfilePatch, type StoredPreferences } from "@/lib/auth/schemas";
 import { getSessionUser } from "@/lib/auth/session";
 import { computeReadyForReview, mergeFacts } from "@/lib/chat/merge";
@@ -19,6 +20,18 @@ import {
   trimMessages,
   type ChatMessage,
 } from "@/lib/chat/state";
+import {
+  applyDocumentAvailabilityUpdates,
+  buildSchemeChecklist,
+  computeUiActions,
+  createEmptyWorkflowState,
+  DocumentAvailabilitySchema,
+  updateApplicationProgress,
+  WorkflowPhaseSchema,
+  type CopilotUiAction,
+  type CopilotWorkflowState,
+  type SchemeChecklistSummary,
+} from "@/lib/chat/workflow";
 import { withAdvisoryLock } from "@/lib/db/locks";
 import {
   evaluateSchemes,
@@ -30,7 +43,9 @@ import { factsToProfilePatch } from "@/lib/facts/factsToProfile";
 import { fail, getClientIp, ok, parseBody } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { limit } from "@/lib/rate-limit";
+import { getSchemeGuide } from "@/lib/schemes/guides";
 import { getActiveSchemes, getDocumentDag } from "@/lib/schemes/repository";
+import type { SchemeGuide } from "@/lib/types/guides";
 import {
   UserProfileFactsSchema,
   VALID_FACT_KEYS,
@@ -67,6 +82,31 @@ const ChatTurnSchema = z
     caregiverMode: z.boolean().optional(),
     verified: z.boolean().optional(),
     requestReview: z.boolean().optional(),
+    selectSchemeSlug: z.string().trim().min(1).max(120).nullable().optional(),
+    workflowPhase: WorkflowPhaseSchema.optional(),
+    documentUpdates: z
+      .array(
+        z.object({
+          docId: z.string().trim().min(1).max(80),
+          availability: DocumentAvailabilitySchema,
+        })
+      )
+      .max(25)
+      .optional(),
+    applicationStepUpdate: z
+      .object({
+        schemeSlug: z.string().trim().min(1).max(120),
+        stepIndex: z.number().int().min(0).max(50),
+        completed: z.boolean(),
+      })
+      .optional(),
+    applicationReference: z
+      .object({
+        schemeSlug: z.string().trim().min(1).max(120),
+        referenceNumber: z.string().trim().max(120),
+        confirmed: z.boolean(),
+      })
+      .optional(),
   })
   .refine(
     (data) =>
@@ -77,10 +117,15 @@ const ChatTurnSchema = z
       Boolean(data.skipFact) ||
       data.language !== undefined ||
       data.caregiverMode !== undefined ||
-      data.requestReview === true,
+      data.requestReview === true ||
+      data.selectSchemeSlug !== undefined ||
+      data.workflowPhase !== undefined ||
+      (data.documentUpdates !== undefined && data.documentUpdates.length > 0) ||
+      data.applicationStepUpdate !== undefined ||
+      data.applicationReference !== undefined,
     {
       message:
-        "Provide at least one of `message`, non-empty `directFactPatch`, `removeFacts`, `skipFact`, `language`, `caregiverMode`, or `requestReview`.",
+        "Provide at least one turn action (`message`, `directFactPatch`, `removeFacts`, `skipFact`, `language`, `caregiverMode`, `requestReview`, `selectSchemeSlug`, `documentUpdates`, `applicationStepUpdate`, or `applicationReference`).",
     }
   );
 
@@ -177,6 +222,11 @@ export async function POST(req: Request) {
     caregiverMode,
     verified,
     requestReview,
+    selectSchemeSlug,
+    workflowPhase,
+    documentUpdates,
+    applicationStepUpdate,
+    applicationReference,
   } = parsed.data;
 
   // 1. Pre-load session & verify ownership before invoking external NLU
@@ -257,7 +307,20 @@ export async function POST(req: Request) {
   let extractedConfidence: Partial<Record<FactKey, number>> = {};
   let needsConfirmation: NeedsConfirmationItem[] = [];
   let extractionFailed = false;
-  let mode: "qwen" | "mock" = process.env.QWEN_API_KEY?.trim() ? "qwen" : "mock";
+  let mode: "qwen" | "mock" =
+    process.env.GEMINI_API_KEY?.trim() || process.env.QWEN_API_KEY?.trim()
+      ? "qwen"
+      : "mock";
+
+  // Extract conversational document intents & ambiguities in parallel with fact NLU
+  const initialWorkflow = initialState.workflow ?? createEmptyWorkflowState();
+  const docNlu = message
+    ? extractDocumentIntents({
+        message,
+        activeQuestionDocId: initialWorkflow.activeQuestionDocId,
+        pendingClarificationDocId: initialWorkflow.pendingClarificationDocId,
+      })
+    : { updates: [], ambiguousDocIds: [], askingHowToObtainDocId: null };
 
   if (message) {
     const effectiveLanguage = language ?? initialState.language;
@@ -292,6 +355,7 @@ export async function POST(req: Request) {
 
   const activeSchemes = await resolveActiveSchemes();
   const questionBank = getQuestionBank();
+  const documentDag = getDocumentDag();
 
   // 3. Atomically merge facts, evaluate rules, and persist under a session lock
   const result = await withAdvisoryLock("chat_sessions", sessionId, async (tx) => {
@@ -395,11 +459,219 @@ export async function POST(req: Request) {
       !directFactPatch &&
       (!removeFacts || removeFacts.length === 0) &&
       !validSkipFact &&
-      !requestReview;
+      !requestReview &&
+      selectSchemeSlug === undefined &&
+      workflowPhase === undefined &&
+      (!documentUpdates || documentUpdates.length === 0) &&
+      !applicationStepUpdate &&
+      !applicationReference;
+
+    const isQuietApplicationProgressUpdate =
+      !message &&
+      !directFactPatch &&
+      selectSchemeSlug === undefined &&
+      (!documentUpdates || documentUpdates.length === 0) &&
+      (Boolean(applicationStepUpdate) || Boolean(applicationReference));
+
+    // 3b. Synchronize persistent conversational workflow state (scheme selection,
+    //     spoken & manual document checklist updates, application progress)
+    let workflow: CopilotWorkflowState = {
+      ...(state.workflow ?? createEmptyWorkflowState(nowIso)),
+    };
+    const newlyUpdatedDocs: { name: string; availability: string }[] = [];
+    let ambiguousDocName: string | null = null;
+
+    if (selectSchemeSlug !== undefined) {
+      if (selectSchemeSlug === null) {
+        workflow = {
+          ...workflow,
+          phase: "discovery",
+          selectedSchemeSlug: null,
+          pendingClarificationDocId: null,
+          activeQuestionDocId: null,
+          lastUpdatedAt: nowIso,
+        };
+      } else {
+        const matchedScheme = activeSchemes.find(
+          (s) => s.slug === selectSchemeSlug
+        );
+        if (matchedScheme) {
+          workflow = {
+            ...workflow,
+            phase: workflowPhase ?? "document_collection",
+            selectedSchemeSlug: matchedScheme.slug,
+            pendingClarificationDocId: null,
+            lastUpdatedAt: nowIso,
+          };
+        }
+      }
+    } else if (workflowPhase !== undefined) {
+      workflow = {
+        ...workflow,
+        phase: workflowPhase,
+        lastUpdatedAt: nowIso,
+      };
+    }
+
+    // Apply spoken/typed document updates from natural language
+    if (docNlu.updates.length > 0) {
+      const validVoiceUpdates = docNlu.updates.filter((u) =>
+        Boolean(documentDag[u.docId])
+      );
+      if (validVoiceUpdates.length > 0) {
+        const appliedVoice = applyDocumentAvailabilityUpdates(
+          workflow,
+          validVoiceUpdates.map((u) => ({
+            docId: u.docId,
+            availability: u.availability,
+          })),
+          "user_voice",
+          nowIso
+        );
+        workflow = appliedVoice.workflow;
+        if (Object.keys(appliedVoice.factPatch).length > 0) {
+          const mergedDocFacts = mergeFacts(
+            state,
+            appliedVoice.factPatch,
+            "llm_extracted",
+            { updatedAt: nowIso, note: "from conversational document response" }
+          );
+          state = mergedDocFacts.nextState;
+          Object.assign(appliedFacts, mergedDocFacts.appliedFacts);
+        }
+        for (const u of validVoiceUpdates) {
+          newlyUpdatedDocs.push({
+            name: documentDag[u.docId]?.name ?? u.docId,
+            availability: u.availability,
+          });
+        }
+      }
+    }
+
+    // Apply explicit manual checklist updates (two-way sync with AI context!)
+    if (documentUpdates && documentUpdates.length > 0) {
+      const validManualUpdates = documentUpdates.filter((u) =>
+        Boolean(documentDag[u.docId])
+      );
+      if (validManualUpdates.length > 0) {
+        const appliedManual = applyDocumentAvailabilityUpdates(
+          workflow,
+          validManualUpdates,
+          "user_manual",
+          nowIso
+        );
+        workflow = appliedManual.workflow;
+        if (Object.keys(appliedManual.factPatch).length > 0) {
+          const mergedManualFacts = mergeFacts(
+            state,
+            appliedManual.factPatch,
+            "user_verified",
+            { updatedAt: nowIso, note: "from checklist update" }
+          );
+          state = mergedManualFacts.nextState;
+          Object.assign(appliedFacts, mergedManualFacts.appliedFacts);
+        }
+        for (const u of validManualUpdates) {
+          newlyUpdatedDocs.push({
+            name: documentDag[u.docId]?.name ?? u.docId,
+            availability: u.availability,
+          });
+        }
+      }
+    }
+
+    // Track ambiguous answers so the AI clarifies instead of assuming
+    if (docNlu.ambiguousDocIds.length > 0) {
+      const firstAmbiguous = docNlu.ambiguousDocIds.find((id) =>
+        Boolean(documentDag[id])
+      );
+      if (firstAmbiguous) {
+        workflow = {
+          ...workflow,
+          pendingClarificationDocId: firstAmbiguous,
+          lastUpdatedAt: nowIso,
+        };
+        ambiguousDocName = documentDag[firstAmbiguous]?.name ?? firstAmbiguous;
+      }
+    }
+
+    if (applicationStepUpdate) {
+      workflow = updateApplicationProgress(
+        workflow,
+        {
+          schemeSlug: applicationStepUpdate.schemeSlug,
+          stepIndex: applicationStepUpdate.stepIndex,
+          completed: applicationStepUpdate.completed,
+        },
+        nowIso
+      );
+    }
+
+    if (applicationReference) {
+      workflow = updateApplicationProgress(
+        workflow,
+        {
+          schemeSlug: applicationReference.schemeSlug,
+          referenceNumber: applicationReference.referenceNumber,
+          submissionConfirmed: applicationReference.confirmed,
+        },
+        nowIso
+      );
+    }
 
     // 4. Deterministic rule evaluation (Qwen never touches verdict or schemes)
     const schemesEval = evaluateSchemes(state.facts, activeSchemes);
     const pivots = findPivots(schemesEval, activeSchemes);
+
+    // Build selected scheme checklist & guide if a scheme is selected
+    const selectedSchemeDoc = workflow.selectedSchemeSlug
+      ? activeSchemes.find((s) => s.slug === workflow.selectedSchemeSlug) ?? null
+      : null;
+
+    let checklist: SchemeChecklistSummary | null = null;
+    let selectedSchemeGuide: SchemeGuide | null = null;
+
+    if (selectedSchemeDoc) {
+      checklist = buildSchemeChecklist(
+        selectedSchemeDoc,
+        workflow,
+        state.facts,
+        documentDag,
+        new Date(nowIso)
+      );
+      selectedSchemeGuide = getSchemeGuide(selectedSchemeDoc);
+
+      // Update activeQuestionDocId to the next single unconfirmed document so
+      // follow-up "Yes"/"No"/"I think I have it" resolves deterministically.
+      if (
+        !workflow.pendingClarificationDocId &&
+        checklist.nextUnconfirmedDocId
+      ) {
+        workflow = {
+          ...workflow,
+          activeQuestionDocId: checklist.nextUnconfirmedDocId,
+          lastUpdatedAt: nowIso,
+        };
+      } else if (!checklist.nextUnconfirmedDocId) {
+        workflow = {
+          ...workflow,
+          activeQuestionDocId: null,
+          phase: checklist.allRequiredAvailable
+            ? "application_guidance"
+            : workflow.phase,
+          lastUpdatedAt: nowIso,
+        };
+      }
+
+      // Refresh checklist once with updated activeQuestionDocId highlight
+      checklist = buildSchemeChecklist(
+        selectedSchemeDoc,
+        workflow,
+        state.facts,
+        documentDag,
+        new Date(nowIso)
+      );
+    }
 
     // On preference-only updates (language / caregiver toggle), keep the
     // currently active question's fact eligible so it re-phrases instead of
@@ -418,16 +690,14 @@ export async function POST(req: Request) {
         ? workingAsked.filter((k) => k !== prevActiveFact)
         : workingAsked;
 
-    // 5. Select at most 1 highest-info-gain follow-up question
-    const [selectedQuestion] = selectNextQuestions(
-      schemesEval,
-      activeSchemes,
-      questionBank,
-      {
-        max: 1,
-        asked: askedForSelection,
-      }
-    );
+    // 5. Select at most 1 highest-info-gain follow-up question (during discovery)
+    const [selectedQuestion] =
+      workflow.phase === "discovery"
+        ? selectNextQuestions(schemesEval, activeSchemes, questionBank, {
+            max: 1,
+            asked: askedForSelection,
+          })
+        : [];
 
     const nextAsked: FactKey[] = selectedQuestion
       ? workingAsked.includes(selectedQuestion.fact)
@@ -442,7 +712,7 @@ export async function POST(req: Request) {
     );
 
     const formattedNext =
-      selectedQuestion && !readyForReview
+      selectedQuestion && !readyForReview && workflow.phase === "discovery"
         ? formatQuestionForDisplay(selectedQuestion, activeSchemes, {
             language: state.language,
             caregiverMode: state.caregiverMode,
@@ -458,6 +728,20 @@ export async function POST(req: Request) {
         }
       : null;
 
+    const hasEligibleSchemes = schemesEval.some((s) => s.verdict === "ELIGIBLE");
+    const shouldShowSchemeCards =
+      workflow.phase === "discovery" &&
+      (hasEligibleSchemes ||
+        (Boolean(message) &&
+          /\b(scheme|eligible|qualify|yojana|योजना|पात्र)\b/i.test(message ?? "")));
+
+    const uiActions: CopilotUiAction[] = computeUiActions({
+      workflow,
+      schemes: schemesEval,
+      checklist,
+      showSchemeCards: shouldShowSchemeCards,
+    });
+
     const deterministicReply = buildDeterministicGroundedReply({
       userMessage: message ?? chipLabel ?? "",
       language: state.language,
@@ -471,10 +755,26 @@ export async function POST(req: Request) {
         ? { prompt: formattedNext.prompt, why: formattedNext.whyText }
         : undefined,
       detailLevel: detailLevel ?? "quick",
+      workflow,
+      checklist,
+      selectedSchemeGuide,
+      ambiguousDocName,
+      askingHowToObtainDocId: docNlu.askingHowToObtainDocId,
+      newlyUpdatedDocs,
     });
 
+    const shouldAppendAssistantMessage =
+      !isPreferenceOnlyUpdate &&
+      !isQuietApplicationProgressUpdate &&
+      (Boolean(message) ||
+        Boolean(directFactPatch && chipLabel) ||
+        Boolean(validSkipFact) ||
+        Boolean(requestReview) ||
+        (selectSchemeSlug !== undefined && selectSchemeSlug !== null) ||
+        (documentUpdates !== undefined && documentUpdates.length > 0));
+
     const updatedMessages: ChatMessage[] = [...state.messages];
-    if (!isPreferenceOnlyUpdate) {
+    if (!isPreferenceOnlyUpdate && !isQuietApplicationProgressUpdate) {
       if (message) {
         updatedMessages.push({
           role: "user",
@@ -488,13 +788,20 @@ export async function POST(req: Request) {
           timestamp: nowIso,
           factPatch: directFactPatch,
         });
+      } else if (selectSchemeSlug && selectedSchemeDoc) {
+        updatedMessages.push({
+          role: "user",
+          content: `Prepare documents for ${selectedSchemeDoc.name}`,
+          timestamp: nowIso,
+        });
       }
 
-      if (message || (directFactPatch && chipLabel) || validSkipFact || requestReview) {
+      if (shouldAppendAssistantMessage) {
         updatedMessages.push({
           role: "assistant",
           content: deterministicReply || buildReviewReadyMessage(state.language),
           timestamp: nowIso,
+          ...(uiActions.length > 0 ? { uiActions } : {}),
         });
       }
     }
@@ -507,6 +814,8 @@ export async function POST(req: Request) {
       pivots,
       nextQuestion: nextQuestionPayload,
       readyForReview,
+      workflow,
+      uiActions,
       mode,
       updatedAt: nowIso,
     };
@@ -584,19 +893,28 @@ export async function POST(req: Request) {
       needsConfirmation,
       extractionFailed,
       readyForReview,
+      workflow,
+      uiActions,
+      ...(checklist ? { checklist } : {}),
+      ...(selectedSchemeGuide ? { selectedSchemeGuide } : {}),
       mode,
-      _assistantReply: isPreferenceOnlyUpdate
-        ? undefined
-        : deterministicReply || buildReviewReadyMessage(state.language),
+      _assistantReply:
+        isPreferenceOnlyUpdate || isQuietApplicationProgressUpdate
+          ? undefined
+          : deterministicReply || buildReviewReadyMessage(state.language),
       _cappedMessages: cappedMessages,
+      _ambiguousDocName: ambiguousDocName,
+      _newlyUpdatedDocs: newlyUpdatedDocs,
     };
   });
 
   // 6. On free-text message turns, generate a concise grounded reply OUTSIDE
-  //    the DB lock using 100% of verified facts + deterministic verdicts.
+  //    the DB lock using 100% of verified facts + deterministic verdicts + workflow.
   const {
     _assistantReply: fallbackAssistantReply,
     _cappedMessages: storedMessages,
+    _ambiguousDocName: ambiguousDocNameForLlm,
+    _newlyUpdatedDocs: newlyUpdatedDocsForLlm,
     ...publicResult
   } = result;
 
@@ -618,6 +936,12 @@ export async function POST(req: Request) {
         : undefined,
       recentTurns,
       detailLevel: detailLevel ?? "quick",
+      workflow: publicResult.workflow,
+      checklist: publicResult.checklist ?? null,
+      selectedSchemeGuide: publicResult.selectedSchemeGuide ?? null,
+      ambiguousDocName: ambiguousDocNameForLlm,
+      askingHowToObtainDocId: docNlu.askingHowToObtainDocId,
+      newlyUpdatedDocs: newlyUpdatedDocsForLlm,
     });
 
     // Update the last assistant message in Postgres if Qwen produced a richer reply

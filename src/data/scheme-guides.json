@@ -1,0 +1,525 @@
+{
+  "udid-card": {
+    "slug": "udid-card",
+    "overview": {
+      "en": "The Unique Disability ID (UDID) card under the Swavlamban portal is the single national disability identity document recognized across central and state schemes. Getting your UDID card first unlocks pensions, MSRTC bus concessions, scholarships, and assistive devices without repeatedly submitting medical paperwork.",
+      "hi": "स्वावलंबन पोर्टल के तहत यूनिक डिसएबिलिटी आईडी (UDID) कार्ड एक राष्ट्रीय दिव्यांगता पहचान पत्र है जो केंद्र और राज्य की सभी योजनाओं में मान्य है। पहले UDID कार्ड बनवाने से पेंशन, बस पास, छात्रवृत्ति और सहायक उपकरणों के लिए आवेदन आसान हो जाता है।",
+      "mr": "स्वावलंबन पोर्टलवरील युनिक डिसॅबिलिटी आयडी (UDID) कार्ड हे केंद्र व राज्य योजनांसाठी एकमेव राष्ट्रीय अपंगत्व ओळखपत्र आहे. प्रथम UDID कार्ड काढल्याने पेन्शन, एसटी बस पास, शिष्यवृत्ती आणि सहायक उपकरणांसाठी अर्ज करणे सोपे होते."
+    },
+    "applicationSteps": [
+      {
+        "title": { "en": "Register on Swavlamban portal", "hi": "स्वावलंबन पोर्टल पर पंजीकरण करें", "mr": "स्वावलंबन पोर्टलवर नोंदणी करा" },
+        "description": {
+          "en": "Open swavlambancard.gov.in and choose 'Apply for Disability Certificate & UDID Card'. Fill in personal, address, and Aadhaar details.",
+          "hi": "swavlambancard.gov.in खोलें और 'Apply for Disability Certificate & UDID Card' चुनें। व्यक्तिगत, पता और आधार विवरण भरें।",
+          "mr": "swavlambancard.gov.in उघडा आणि 'Apply for Disability Certificate & UDID Card' निवडा. वैयक्तिक, पत्ता व आधार माहिती भरा."
+        },
+        "mode": "online",
+        "portalUrl": "https://www.swavlambancard.gov.in"
+      },
+      {
+        "title": { "en": "Upload photo, signature & ID proof", "hi": "फोटो, हस्ताक्षर और पहचान पत्र अपलोड करें", "mr": "फोटो, स्वाक्षरी व ओळखपत्र अपलोड करा" },
+        "description": {
+          "en": "Upload a passport photo, signature/thumbprint, and Aadhaar card. If you already hold an older paper disability certificate, upload it to speed up verification.",
+          "hi": "पासपोर्ट फोटो, हस्ताक्षर/अंगूठा और आधार कार्ड अपलोड करें। पुराना कागज़ी प्रमाणपत्र हो तो उसे भी अपलोड करें।",
+          "mr": "पासपोर्ट फोटो, स्वाक्षरी/अंगठा आणि आधार कार्ड अपलोड करा. जुने अपंगत्व प्रमाणपत्र असल्यास तेही जोडा."
+        },
+        "mode": "online"
+      },
+      {
+        "title": { "en": "Attend District Medical Board assessment", "hi": "जिला मेडिकल बोर्ड मूल्यांकन में जाएँ", "mr": "जिल्हा वैद्यकीय मंडळ तपासणीस हजर रहा" },
+        "description": {
+          "en": "Visit the assigned Civil/District Hospital on your scheduled assessment date with original Aadhaar and medical records.",
+          "hi": "निर्धारित तिथि पर मूल आधार और चिकित्सा रिपोर्ट के साथ सिविल/जिला अस्पताल में मेडिकल बोर्ड के सामने उपस्थित हों।",
+          "mr": "नेमलेल्या दिवशी मूळ आधार व वैद्यकीय अहवालांसह सिव्हिल/जिल्हा रुग्णालयात वैद्यकीय मंडळासमोर हजर रहा."
+        },
+        "mode": "in_person"
+      },
+      {
+        "title": { "en": "Download e-UDID Card", "hi": "ई-यूडीआईडी कार्ड डाउनलोड करें", "mr": "ई-यूडीआयडी कार्ड डाउनलोड करा" },
+        "description": {
+          "en": "Once approved (~21 days), log back in to download your digital e-UDID card; the physical card is mailed to your registered address.",
+          "hi": "स्वीकृति (लगभग 21 दिन) के बाद पोर्टल से ई-यूडीआईडी कार्ड डाउनलोड करें; भौतिक कार्ड डाक से घर आएगा।",
+          "mr": "मंजुरीनंतर (~21 दिवस) पोर्टलवरून ई-यूडीआयडी कार्ड डाउनलोड करा; मूळ कार्ड पोस्टाने घरी येते."
+        },
+        "mode": "online",
+        "portalUrl": "https://www.swavlambancard.gov.in"
+      }
+    ],
+    "youtube": {
+      "title": {
+        "en": "How to apply for UDID Card online (Swavlamban step-by-step)",
+        "hi": "UDID कार्ड के लिए ऑनलाइन आवेदन कैसे करें",
+        "mr": "UDID कार्डसाठी ऑनलाइन अर्ज कसा करावा"
+      },
+      "channelName": "Swavlamban / Official Tutorials",
+      "searchQuery": "UDID card apply online swavlambancard.gov.in step by step"
+    }
+  },
+  "igndps-disability-pension": {
+    "slug": "igndps-disability-pension",
+    "overview": {
+      "en": "The Indira Gandhi National Disability Pension Scheme (IGNDPS) under NSAP provides a monthly direct benefit transfer (DBT) pension to Below Poverty Line (BPL) adults aged 18–79 living with severe (80%+) or multiple disabilities.",
+      "hi": "NSAP के अंतर्गत इंदिरा गांधी राष्ट्रीय दिव्यांग पेंशन योजना (IGNDPS) 18–79 वर्ष के बीपीएल और 80%+ गंभीर दिव्यांगता वाले नागरिकों को मासिक सीधे बैंक खाते में पेंशन प्रदान करती है।",
+      "mr": "NSAP अंतर्गत इंदिरा गांधी राष्ट्रीय अपंगत्व निवृत्तीवेतन योजना (IGNDPS) 18–79 वयोगटातील BPL आणि 80%+ तीव्र अपंगत्व असलेल्या नागरिकांना दरमहा थेट बँक खात्यात पेन्शन देते."
+    },
+    "applicationSteps": [
+      {
+        "title": { "en": "Confirm UDID (80%+) & BPL Ration Card", "hi": "UDID (80%+) और BPL राशन कार्ड तैयार रखें", "mr": "UDID (80%+) व BPL रेशन कार्ड तयार ठेवा" },
+        "description": {
+          "en": "Ensure your UDID/Disability Certificate explicitly records ≥80% severe disability (or multiple ≥40%) and your bank account is Aadhaar-seeded for DBT.",
+          "hi": "सुनिश्चित करें कि प्रमाणपत्र में ≥80% दिव्यांगता दर्ज है और बैंक खाता आधार-DBT से लिंक है।",
+          "mr": "प्रमाणपत्रावर ≥80% तीव्र अपंगत्व नोंदवलेले आहे आणि बँक खाते आधार-DBT संलग्न आहे याची खात्री करा."
+        },
+        "mode": "online"
+      },
+      {
+        "title": { "en": "Submit NSAP / State Social Welfare application", "hi": "NSAP / राज्य समाज कल्याण आवेदन जमा करें", "mr": "NSAP / समाज कल्याण अर्ज सादर करा" },
+        "description": {
+          "en": "Apply via the UMANG app / state social welfare portal (or your Gram Panchayat / Tehsil office in rural areas) with BPL ID and bank passbook.",
+          "hi": "UMANG ऐप / राज्य पोर्टल या ग्राम पंचायत/तहसील कार्यालय में BPL आईडी और पासबुक के साथ आवेदन जमा करें।",
+          "mr": "UMANG अ‍ॅप / राज्य पोर्टल किंवा ग्रामपंचायत/तहसील कार्यालयात BPL क्रमांक व पासबुकसह अर्ज सादर करा."
+        },
+        "mode": "hybrid",
+        "portalUrl": "https://nsap.nic.in"
+      },
+      {
+        "title": { "en": "Track sanction & monthly DBT credit", "hi": "स्वीकृति और मासिक DBT राशि ट्रैक करें", "mr": "मंजुरी व मासिक DBT जमा तपासा" },
+        "description": {
+          "en": "After Tehsildar/BDO verification, pension installments are credited monthly directly to your Aadhaar-seeded bank account.",
+          "hi": "तहसीलदार/बीडीओ सत्यापन के बाद मासिक पेंशन सीधे आपके आधार-लिंक खाते में जमा होती है।",
+          "mr": "तहसीलदार/बीडीओ पडताळणीनंतर मासिक पेन्शन थेट तुमच्या आधार-संलग्न बँक खात्यात जमा होते."
+        },
+        "mode": "online",
+        "portalUrl": "https://nsap.nic.in"
+      }
+    ],
+    "youtube": {
+      "title": {
+        "en": "IGNDPS National Disability Pension — How to Apply",
+        "hi": "IGNDPS राष्ट्रीय दिव्यांग पेंशन आवेदन प्रक्रिया",
+        "mr": "IGNDPS राष्ट्रीय अपंगत्व पेन्शन अर्ज कसा करावा"
+      },
+      "channelName": "NSAP / Citizen Guides",
+      "searchQuery": "IGNDPS Indira Gandhi National Disability Pension apply online UMANG NSAP"
+    }
+  },
+  "sanjay-gandhi-niradhar": {
+    "slug": "sanjay-gandhi-niradhar",
+    "overview": {
+      "en": "Sanjay Gandhi Niradhar Anudan Yojana is Maharashtra's flagship monthly pension of ₹1,500/month supporting eligible Maharashtra residents with 40%+ benchmark disability from low-income families.",
+      "hi": "संजय गांधी निराधार अनुदान योजना महाराष्ट्र की प्रमुख मासिक पेंशन योजना है, जिसमें 40%+ दिव्यांगता और कम आय वाले पात्र निवासियों को ₹1,500/माह सहायता मिलती है।",
+      "mr": "संजय गांधी निराधार अनुदान योजना ही महाराष्ट्राची प्रमुख मासिक पेन्शन योजना असून 40%+ अपंगत्व व कमी उत्पन्न असलेल्या पात्र रहिवाशांना दरमहा ₹1,500 अर्थसहाय्य देते."
+    },
+    "applicationSteps": [
+      {
+        "title": { "en": "Gather UDID, Income & Domicile certificates", "hi": "UDID, आय और निवास प्रमाणपत्र एकत्र करें", "mr": "UDID, उत्पन्न व अधिवास दाखला गोळा करा" },
+        "description": {
+          "en": "Keep your 40%+ UDID card, Maharashtra domicile proof, annual income certificate (≤₹50,000), and Aadhaar-seeded bank passbook ready.",
+          "hi": "40%+ UDID कार्ड, महाराष्ट्र निवास प्रमाण, वार्षिक आय प्रमाणपत्र (≤₹50,000) और आधार-लिंक पासबुक तैयार रखें।",
+          "mr": "40%+ UDID कार्ड, महाराष्ट्र अधिवास दाखला, वार्षिक उत्पन्न दाखला (≤₹50,000) व आधार-संलग्न पासबुक तयार ठेवा."
+        },
+        "mode": "online"
+      },
+      {
+        "title": { "en": "Apply via Aaple Sarkar or Setu / Tehsil office", "hi": "आपले सरकार पोर्टल या सेतु/तहसील केंद्र से आवेदन करें", "mr": "आपले सरकार पोर्टल किंवा सेतू/तहसील कार्यालयातून अर्ज करा" },
+        "description": {
+          "en": "Sign in to aaplesarkar.mahaonline.gov.in (or visit your nearest Maha e-Seva / Setu Kendra) and submit the Sanjay Gandhi Niradhar form.",
+          "hi": "aaplesarkar.mahaonline.gov.in पर लॉग इन करें या नजदीकी महा ई-सेवा/सेतु केंद्र में फॉर्म जमा करें।",
+          "mr": "aaplesarkar.mahaonline.gov.in वर लॉग इन करा किंवा जवळच्या महा ई-सेवा/सेतू केंद्रात अर्ज सादर करा."
+        },
+        "mode": "hybrid",
+        "portalUrl": "https://aaplesarkar.mahaonline.gov.in"
+      },
+      {
+        "title": { "en": "Taluka committee approval & DBT payout", "hi": "तालुका समिति स्वीकृति और DBT भुगतान", "mr": "तालुका समिती मंजुरी व DBT जमा" },
+        "description": {
+          "en": "Your application is verified by the Taluka Sanjay Gandhi Committee; once approved, ₹1,500/month is transferred directly to your bank.",
+          "hi": "तालुका समिति द्वारा सत्यापन के बाद ₹1,500/माह सीधे आपके बैंक खाते में जमा किए जाते हैं।",
+          "mr": "तालुका समितीच्या पडताळणीनंतर दरमहा ₹1,500 थेट तुमच्या बँक खात्यात जमा होतात."
+        },
+        "mode": "online"
+      }
+    ],
+    "youtube": {
+      "title": {
+        "en": "Sanjay Gandhi Niradhar Anudan Yojana — Online Apply Guide",
+        "hi": "संजय गांधी निराधार योजना ऑनलाइन आवेदन कैसे करें",
+        "mr": "संजय गांधी निराधार अनुदान योजना अर्ज प्रक्रिया"
+      },
+      "channelName": "Maharashtra Citizen Guides",
+      "searchQuery": "Sanjay Gandhi Niradhar Anudan Yojana Maharashtra apply online Aaple Sarkar"
+    }
+  },
+  "adip-assistive-devices": {
+    "slug": "adip-assistive-devices",
+    "overview": {
+      "en": "The Central ADIP scheme provides free (100% subsidy for monthly income ≤ ₹22,500) or 50% subsidized (up to ₹30,000/month) modern assistive devices including wheelchairs, hearing aids, prosthetics, and smart canes for benchmark PwDs.",
+      "hi": "केंद्रीय ADIP योजना पात्र दिव्यांगजनों को व्हीलचेयर, श्रवण यंत्र, कृत्रिम अंग और स्मार्ट केन जैसे आधुनिक सहायक उपकरण 100% या 50% सब्सिडी पर उपलब्ध कराती है।",
+      "mr": "केंद्रीय ADIP योजनेअंतर्गत पात्र दिव्यांगांना व्हीलचेअर, श्रवणयंत्र, कृत्रिम अवयव आणि स्मार्ट केन यांसारखी आधुनिक उपकरणे 100% किंवा 50% अनुदानावर दिली जातात."
+    },
+    "applicationSteps": [
+      {
+        "title": { "en": "Check 36-month cooldown & prepare documents", "hi": "36 माह की अवधि जाँचें और दस्तावेज़ तैयार करें", "mr": "36 महिन्यांचा कालावधी तपासा व कागदपत्रे तयार ठेवा" },
+        "description": {
+          "en": "Confirm you have not received the same ADIP device in the past 36 months, and keep your UDID card, income certificate, and Aadhaar ready.",
+          "hi": "सुनिश्चित करें कि पिछले 36 महीनों में वही उपकरण नहीं लिया है, और UDID, आय प्रमाणपत्र व आधार तैयार रखें।",
+          "mr": "गेल्या 36 महिन्यांत तेच उपकरण घेतलेले नाही याची खात्री करा आणि UDID, उत्पन्न दाखला व आधार तयार ठेवा."
+        },
+        "mode": "online"
+      },
+      {
+        "title": { "en": "Register on ADIP portal or ALIMCO camp", "hi": "ADIP पोर्टल या ALIMCO शिविर में पंजीकरण करें", "mr": "ADIP पोर्टल किंवा ALIMCO शिबिरात नोंदणी करा" },
+        "description": {
+          "en": "Apply online at adip.depwd.gov.in or attend an ALIMCO / District Disability Rehabilitation Centre (DDRC) assessment camp.",
+          "hi": "adip.depwd.gov.in पर ऑनलाइन आवेदन करें या ALIMCO / जिला पुनर्वास केंद्र (DDRC) शिविर में जाएँ।",
+          "mr": "adip.depwd.gov.in वर ऑनलाइन अर्ज करा किंवा ALIMCO / जिल्हा पुनर्वसन केंद्र (DDRC) शिबिरात सहभागी व्हा."
+        },
+        "mode": "hybrid",
+        "portalUrl": "https://adip.depwd.gov.in"
+      },
+      {
+        "title": { "en": "Device fitting & collection", "hi": "उपकरण फिटिंग और प्राप्ति", "mr": "उपकरण मोजमाप व वितरण" },
+        "description": {
+          "en": "After specialist measurement and verification, collect your fitted assistive device at the distribution camp or center.",
+          "hi": "विशेषज्ञ माप और सत्यापन के बाद वितरण शिविर या केंद्र से अपना सहायक उपकरण प्राप्त करें।",
+          "mr": "तज्ञांकडून मोजमाप व पडताळणीनंतर वितरण शिबिरातून किंवा केंद्रातून उपकरण प्राप्त करा."
+        },
+        "mode": "in_person"
+      }
+    ],
+    "youtube": {
+      "title": {
+        "en": "ADIP Scheme Free Wheelchair & Assistive Devices — How to Apply",
+        "hi": "ADIP योजना मुफ्त उपकरण के लिए आवेदन कैसे करें",
+        "mr": "ADIP योजना मोफत सहायक उपकरणे अर्ज प्रक्रिया"
+      },
+      "channelName": "ALIMCO / DEPwD Guides",
+      "searchQuery": "ADIP scheme ALIMCO free assistive devices apply online India"
+    }
+  },
+  "post-matric-pwd-scholarship": {
+    "slug": "post-matric-pwd-scholarship",
+    "overview": {
+      "en": "Administered by DEPwD on the National Scholarship Portal (NSP), this scholarship reimburses tuition fees and pays monthly maintenance allowances to post-matric students with 40%+ benchmark disability and annual family income up to ₹2.5 lakh.",
+      "hi": "राष्ट्रीय छात्रवृत्ति पोर्टल (NSP) पर DEPwD द्वारा संचालित यह छात्रवृत्ति 40%+ दिव्यांगता और ₹2.5 लाख तक वार्षिक आय वाले पोस्ट-मैट्रिक छात्रों को ट्यूशन शुल्क और मासिक भत्ता प्रदान करती है।",
+      "mr": "राष्ट्रीय शिष्यवृत्ती पोर्टल (NSP) वरील DEPwD ची ही शिष्यवृत्ती 40%+ अपंगत्व व ₹2.5 लाखांपर्यंत वार्षिक उत्पन्न असलेल्या मॅट्रिकोत्तर विद्यार्थ्यांना शिक्षण शुल्क व मासिक निर्वाह भत्ता देते."
+    },
+    "applicationSteps": [
+      {
+        "title": { "en": "Complete NSP OTR (One-Time Registration)", "hi": "NSP वन-टाइम रजिस्ट्रेशन (OTR) पूरा करें", "mr": "NSP वन-टाइम नोंदणी (OTR) पूर्ण करा" },
+        "description": {
+          "en": "Visit scholarships.gov.in and complete Aadhaar face-auth / e-KYC OTR to generate your 14-digit OTR ID.",
+          "hi": "scholarships.gov.in पर जाकर आधार ई-केवाईसी द्वारा 14 अंकों की OTR आईडी बनाएँ।",
+          "mr": "scholarships.gov.in वर जाऊन आधार ई-केवायसीद्वारे 14 अंकी OTR क्रमांक तयार करा."
+        },
+        "mode": "online",
+        "portalUrl": "https://scholarships.gov.in"
+      },
+      {
+        "title": { "en": "Select DEPwD Post-Matric Scholarship & upload docs", "hi": "DEPwD पोस्ट-मैट्रिक छात्रवृत्ति चुनें और दस्तावेज़ अपलोड करें", "mr": "DEPwD मॅट्रिकोत्तर शिष्यवृत्ती निवडा व कागदपत्रे अपलोड करा" },
+        "description": {
+          "en": "Fill academic details and upload your UDID card, annual income certificate (≤₹2.5L), previous marksheet, and institution bonafide certificate before the fixed deadline.",
+          "hi": "शैक्षणिक विवरण भरें और अंतिम तिथि से पहले UDID कार्ड, आय प्रमाणपत्र (≤₹2.5L) और बोनाफाइड प्रमाणपत्र अपलोड करें।",
+          "mr": "शैक्षणिक माहिती भरा आणि अंतिम मुदतीपूर्वी UDID कार्ड, उत्पन्न दाखला (≤₹2.5L) व बोनाफाईड दाखला अपलोड करा."
+        },
+        "mode": "online",
+        "portalUrl": "https://scholarships.gov.in"
+      },
+      {
+        "title": { "en": "Institute Nodal Officer (INO) verification", "hi": "संस्थान नोडल अधिकारी (INO) सत्यापन", "mr": "महाविद्यालय नोडल अधिकारी (INO) पडताळणी" },
+        "description": {
+          "en": "Submit a printed copy of your NSP form to your college scholarship desk so your INO verifies it online before the state cutoff.",
+          "hi": "NSP फॉर्म की प्रति कॉलेज छात्रवृत्ति कार्यालय में दें ताकि INO समय पर ऑनलाइन सत्यापन कर सकें।",
+          "mr": "NSP अर्जाची प्रत महाविद्यालयाच्या शिष्यवृत्ती विभागात जमा करा जेणेकरून INO वेळेवर ऑनलाइन पडताळणी करतील."
+        },
+        "mode": "in_person"
+      }
+    ],
+    "youtube": {
+      "title": {
+        "en": "NSP Post-Matric Scholarship for PwD Students — Step-by-Step",
+        "hi": "NSP दिव्यांग पोस्ट-मैट्रिक छात्रवृत्ति आवेदन वीडियो",
+        "mr": "NSP अपंग विद्यार्थी मॅट्रिकोत्तर शिष्यवृत्ती अर्ज प्रक्रिया"
+      },
+      "channelName": "National Scholarship Portal Guides",
+      "searchQuery": "NSP post matric scholarship for students with disabilities apply online OTR"
+    }
+  },
+  "mh-pwd-bus-pass": {
+    "slug": "mh-pwd-bus-pass",
+    "overview": {
+      "en": "Maharashtra State Road Transport Corporation (MSRTC) provides concessional and free ST bus travel smart passes for Maharashtra residents with 40%+ benchmark disability, plus companion travel concessions for severe cases.",
+      "hi": "महाराष्ट्र राज्य सड़क परिवहन निगम (MSRTC) 40%+ दिव्यांगता वाले निवासियों को रियायती ST बस स्मार्ट पास तथा गंभीर मामलों में सहायक यात्री छूट प्रदान करता है।",
+      "mr": "महाराष्ट्र राज्य मार्ग परिवहन महामंडळ (MSRTC) 40%+ अपंगत्व असलेल्या रहिवाशांना सवलतीचा एसटी स्मार्ट बस पास तसेच तीव्र अपंगत्वात सोबतीसाठी प्रवास सवलत देते."
+    },
+    "applicationSteps": [
+      {
+        "title": { "en": "Ensure valid UDID Card is ready", "hi": "मान्य UDID कार्ड तैयार रखें", "mr": "वैध UDID कार्ड तयार ठेवा" },
+        "description": {
+          "en": "MSRTC requires a valid UDID card (40%+) along with Aadhaar and passport-size photographs.",
+          "hi": "MSRTC स्मार्ट पास के लिए मान्य UDID कार्ड (40%+), आधार और पासपोर्ट फोटो आवश्यक हैं।",
+          "mr": "MSRTC स्मार्ट पाससाठी वैध UDID कार्ड (40%+), आधार कार्ड आणि पासपोर्ट फोटो आवश्यक आहेत."
+        },
+        "mode": "online"
+      },
+      {
+        "title": { "en": "Apply at nearest MSRTC Bus Depot Smart Card counter", "hi": "नजदीकी MSRTC बस डिपो स्मार्ट कार्ड काउंटर पर आवेदन करें", "mr": "जवळच्या MSRTC बस डेपो स्मार्ट कार्ड काउंटरवर अर्ज करा" },
+        "description": {
+          "en": "Visit your local ST depot's Divyang Smart Card counter with original UDID & Aadhaar to register biometrics and issue your smart pass.",
+          "hi": "मूल UDID और आधार के साथ नजदीकी ST डिपो के दिव्यांग स्मार्ट कार्ड काउंटर पर पंजीकरण कराएँ।",
+          "mr": "मूळ UDID व आधारसह जवळच्या एसटी डेपोतील दिव्यांग स्मार्ट कार्ड काउंटरवर नोंदणी करा."
+        },
+        "mode": "in_person",
+        "portalUrl": "https://msrtc.maharashtra.gov.in"
+      },
+      {
+        "title": { "en": "Activate & renew annually", "hi": "स्मार्ट पास सक्रिय करें और वार्षिक नवीनीकरण करें", "mr": "स्मार्ट पास सक्रिय करा व वार्षिक नूतनीकरण करा" },
+        "description": {
+          "en": "Present your MSRTC Divyang smart card while boarding ST buses or booking online tickets on msrtc.maharashtra.gov.in.",
+          "hi": "ST बस में यात्रा या msrtc.maharashtra.gov.in पर टिकट बुकिंग के समय स्मार्ट कार्ड दिखाएँ।",
+          "mr": "एसटी बस प्रवासात किंवा msrtc.maharashtra.gov.in वर तिकीट बुक करताना स्मार्ट कार्ड वापरा."
+        },
+        "mode": "hybrid",
+        "portalUrl": "https://msrtc.maharashtra.gov.in"
+      }
+    ],
+    "youtube": {
+      "title": {
+        "en": "Maharashtra MSRTC Divyang Smart Bus Pass — How to Apply",
+        "hi": "MSRTC दिव्यांग स्मार्ट बस पास कैसे बनवाएँ",
+        "mr": "MSRTC दिव्यांग स्मार्ट बस पास कसा काढावा"
+      },
+      "channelName": "MSRTC / Maharashtra Guides",
+      "searchQuery": "MSRTC divyang smart card bus pass Maharashtra how to apply UDID"
+    }
+  },
+  "nhfdc-divyangjan-loan": {
+    "slug": "nhfdc-divyangjan-loan",
+    "overview": {
+      "en": "The National Divyangjan Finance and Development Corporation (NDFDC / NHFDC) offers concessional, low-interest business and self-employment loans for adults (18+) with 40%+ disability — with no BPL income cap, making it a strong livelihood option.",
+      "hi": "राष्ट्रीय दिव्यांगजन वित्त एवं विकास निगम (NHFDC) 18+ आयु और 40%+ दिव्यांगता वाले उद्यमियों को बिना BPL आय सीमा के कम ब्याज पर स्वरोज़गार ऋण देता है।",
+      "mr": "राष्ट्रीय दिव्यांगजन वित्त व विकास महामंडळ (NHFDC) 18+ वय व 40%+ अपंगत्व असलेल्या उद्योजकांना BPL उत्पन्न मर्यादेशिवाय कमी व्याजदरात स्वयंरोजगार कर्ज देते."
+    },
+    "applicationSteps": [
+      {
+        "title": { "en": "Prepare micro-business proposal & UDID", "hi": "व्यवसाय प्रस्ताव और UDID तैयार करें", "mr": "व्यवसाय प्रकल्प अहवाल व UDID तयार ठेवा" },
+        "description": {
+          "en": "Draft a simple 1–2 page project cost estimate (shop, service, equipment, or trade) and keep your UDID card, Aadhaar, and bank statement ready.",
+          "hi": "दुकान, सेवा या उपकरण का सरल 1–2 पेज का लागत प्रस्ताव तैयार करें और UDID, आधार व बैंक स्टेटमेंट रखें।",
+          "mr": "दुकान, सेवा किंवा उपकरणाचा साधा 1–2 पानी खर्च प्रकल्प तयार करा व UDID, आधार व बँक स्टेटमेंट ठेवा."
+        },
+        "mode": "online"
+      },
+      {
+        "title": { "en": "Apply online via NDFDC / State Channelizing Agency", "hi": "NDFDC पोर्टल या राज्य एजेंसी से ऑनलाइन आवेदन करें", "mr": "NDFDC पोर्टल किंवा राज्य संस्थेमार्फत ऑनलाइन अर्ज करा" },
+        "description": {
+          "en": "Submit your loan request on nhfdc.nic.in or through your district State Channelizing Agency / partner public-sector bank.",
+          "hi": "nhfdc.nic.in पर या जिला राज्य चैनलाइजिंग एजेंसी / पार्टनर बैंक के माध्यम से ऋण आवेदन जमा करें।",
+          "mr": "nhfdc.nic.in वर किंवा जिल्हा राज्य चॅनलायझिंग संस्था / भागीदार बँकेद्वारे कर्ज अर्ज सादर करा."
+        },
+        "mode": "online",
+        "portalUrl": "https://www.nhfdc.nic.in"
+      },
+      {
+        "title": { "en": "Sanction & concessional disbursement", "hi": "स्वीकृति और रियायती ऋण वितरण", "mr": "मंजुरी व सवलतीच्या व्याजदरात कर्ज वितरण" },
+        "description": {
+          "en": "Once appraised by the partner bank/SCA, loan funds are released directly for your business setup with concessional interest rates.",
+          "hi": "बैंक/एजेंसी मूल्यांकन के बाद रियायती ब्याज दर पर ऋण राशि सीधे आपके व्यवसाय हेतु जारी होती है।",
+          "mr": "बँक/संस्थेच्या मूल्यांकनानंतर सवलतीच्या व्याजदरात कर्ज रक्कम व्यवसायासाठी वितरित केली जाते."
+        },
+        "mode": "hybrid"
+      }
+    ],
+    "youtube": {
+      "title": {
+        "en": "NHFDC Divyangjan Swavalamban Loan — Online Application Guide",
+        "hi": "NHFDC दिव्यांगजन स्वावलंबन ऋण आवेदन प्रक्रिया",
+        "mr": "NHFDC दिव्यांगजन स्वावलंबन कर्ज योजना अर्ज प्रक्रिया"
+      },
+      "channelName": "NDFDC / Livelihood Guides",
+      "searchQuery": "NHFDC Divyangjan Swavalamban loan apply online eligibility"
+    }
+  },
+  "pm-kisan": {
+    "slug": "pm-kisan",
+    "overview": {
+      "en": "PM-KISAN Samman Nidhi transfers ₹6,000 per year directly into the Aadhaar-seeded bank accounts of eligible landholding farmer families in three equal ₹2,000 installments.",
+      "hi": "पीएम-किसान सम्मान निधि पात्र भूमिधारक किसान परिवारों के आधार-लिंक बैंक खातों में प्रति वर्ष ₹6,000 (तीन ₹2,000 की किश्तों में) सीधे हस्तांतरित करती है।",
+      "mr": "पीएम-किसान सन्मान निधी योजनेंतर्गत पात्र शेतकरी कुटुंबांच्या आधार-संलग्न बँक खात्यात दरवर्षी ₹6,000 (तीन ₹2,000 च्या हप्त्यांत) थेट जमा केले जातात."
+    },
+    "applicationSteps": [
+      {
+        "title": { "en": "Verify 7/12 land record & Aadhaar–Bank seeding", "hi": "7/12 भूमि रिकॉर्ड और आधार-बैंक सीडिंग जाँचें", "mr": "7/12 उतारा व आधार-बँक सीडिंग तपासा" },
+        "description": {
+          "en": "Confirm your name on the 7/12 (Satbara) land extract and ensure NPCI Aadhaar–Bank DBT seeding is active.",
+          "hi": "7/12 भूमि रिकॉर्ड में अपना नाम जाँचें और सुनिश्चित करें कि बैंक खाते में NPCI आधार-DBT सक्रिय है।",
+          "mr": "7/12 उताऱ्यावर तुमचे नाव तपासा आणि बँक खात्यात NPCI आधार-DBT सक्रिय असल्याची खात्री करा."
+        },
+        "mode": "online"
+      },
+      {
+        "title": { "en": "Complete New Farmer Registration on pmkisan.gov.in", "hi": "pmkisan.gov.in पर नया किसान पंजीकरण करें", "mr": "pmkisan.gov.in वर नवीन शेतकरी नोंदणी करा" },
+        "description": {
+          "en": "Open pmkisan.gov.in → Farmers Corner → New Farmer Registration, verify Aadhaar OTP, and enter land survey details.",
+          "hi": "pmkisan.gov.in → Farmers Corner → New Farmer Registration खोलें, आधार OTP सत्यापित करें और भूमि विवरण भरें।",
+          "mr": "pmkisan.gov.in → Farmers Corner → New Farmer Registration उघडा, आधार OTP पडताळा व जमिनीची माहिती भरा."
+        },
+        "mode": "online",
+        "portalUrl": "https://pmkisan.gov.in"
+      },
+      {
+        "title": { "en": "Complete mandatory e-KYC", "hi": "अनिवार्य ई-केवाईसी पूरा करें", "mr": "अनिवार्य ई-केवायसी पूर्ण करा" },
+        "description": {
+          "en": "Finish OTP-based e-KYC on the PM-KISAN portal (or biometric e-KYC at your nearest CSC) so installments are never held back.",
+          "hi": "पीएम-किसान पोर्टल पर OTP ई-केवाईसी (या नजदीकी CSC पर बायोमेट्रिक ई-केवाईसी) पूरा करें।",
+          "mr": "पीएम-किसान पोर्टलवर OTP ई-केवायसी (किंवा जवळच्या CSC केंद्रावर बायोमेट्रिक ई-केवायसी) पूर्ण करा."
+        },
+        "mode": "online",
+        "portalUrl": "https://pmkisan.gov.in"
+      }
+    ],
+    "youtube": {
+      "title": {
+        "en": "PM-KISAN New Farmer Registration & e-KYC Guide",
+        "hi": "पीएम-किसान नया पंजीकरण और ई-केवाईसी कैसे करें",
+        "mr": "पीएम-किसान नवीन शेतकरी नोंदणी व ई-केवायसी प्रक्रिया"
+      },
+      "channelName": "PM-KISAN / Agriculture Guides",
+      "searchQuery": "PM KISAN new farmer registration eKYC online apply pmkisan.gov.in"
+    }
+  },
+  "majhi-ladki-bahin": {
+    "slug": "majhi-ladki-bahin",
+    "overview": {
+      "en": "Mukhyamantri Majhi Ladki Bahin Yojana provides ₹1,500/month direct financial assistance to eligible women in Maharashtra aged 21–65 from households with annual income up to ₹2.5 lakh and no four-wheeler or income-tax exclusions.",
+      "hi": "मुख्यमंत्री माझी लाडकी बहीण योजना महाराष्ट्र की 21–65 वर्ष की पात्र महिलाओं को (वार्षिक पारिवारिक आय ≤₹2.5 लाख) ₹1,500/माह सीधे बैंक खाते में प्रदान करती है।",
+      "mr": "मुख्यमंत्री माझी लाडकी बहीण योजनेंतर्गत महाराष्ट्रातील 21–65 वयोगटातील पात्र महिलांना (वार्षिक कुटुंब उत्पन्न ≤₹2.5 लाख) दरमहा ₹1,500 थेट बँक खात्यात दिले जातात."
+    },
+    "applicationSteps": [
+      {
+        "title": { "en": "Verify exclusion rules & Aadhaar–Bank DBT", "hi": "अपात्रता नियम और आधार-बैंक DBT जाँचें", "mr": "अपात्रता नियम व आधार-बँक DBT तपासा" },
+        "description": {
+          "en": "Confirm no household member pays income tax, holds a permanent government job, or owns a non-tractor four-wheeler, and that your bank is Aadhaar-seeded.",
+          "hi": "सुनिश्चित करें कि परिवार में कोई आयकर दाता, सरकारी कर्मचारी या चार पहिया वाहन नहीं है और बैंक खाता आधार-लिंक है।",
+          "mr": "कुटुंबात कोणी आयकरदाता, कायमस्वरूपी सरकारी कर्मचारी किंवा चारचाकी वाहन नाही आणि बँक खाते आधार-संलग्न आहे याची खात्री करा."
+        },
+        "mode": "online"
+      },
+      {
+        "title": { "en": "Apply on ladakibahin.maharashtra.gov.in", "hi": "ladakibahin.maharashtra.gov.in पर आवेदन करें", "mr": "ladakibahin.maharashtra.gov.in वर अर्ज करा" },
+        "description": {
+          "en": "Create an applicant account on the official portal (or via Nari Shakti Doot / Anganwadi / Setu center) and upload Aadhaar, domicile, and income proof.",
+          "hi": "आधिकारिक पोर्टल या आंगनवाड़ी/सेतु केंद्र के माध्यम से आधार, निवास और आय प्रमाणपत्र अपलोड कर आवेदन जमा करें।",
+          "mr": "अधिकृत पोर्टल किंवा अंगणवाडी/सेतू केंद्राद्वारे आधार, अधिवास व उत्पन्न पुरावा अपलोड करून अर्ज सादर करा."
+        },
+        "mode": "online",
+        "portalUrl": "https://ladakibahin.maharashtra.gov.in"
+      },
+      {
+        "title": { "en": "e-Sign Hamipatra & track approval", "hi": "हमीपत्र सत्यापित करें और स्थिति ट्रैक करें", "mr": "हमीपत्र सादर करा व अर्जाची स्थिती पहा" },
+        "description": {
+          "en": "Complete the self-declaration (Hamipatra) and track monthly ₹1,500 DBT credits in your application dashboard.",
+          "hi": "स्व-घोषणा (हमीपत्र) पूरा करें और डैशबोर्ड पर ₹1,500/माह DBT स्थिति देखें।",
+          "mr": "स्वयंघोषणापत्र (हमीपत्र) पूर्ण करा आणि डॅशबोर्डवर दरमहा ₹1,500 DBT स्थिती तपासा."
+        },
+        "mode": "online",
+        "portalUrl": "https://ladakibahin.maharashtra.gov.in"
+      }
+    ],
+    "youtube": {
+      "title": {
+        "en": "Majhi Ladki Bahin Yojana — Step-by-Step Online Application",
+        "hi": "माझी लाडकी बहीण योजना ऑनलाइन आवेदन कैसे करें",
+        "mr": "माझी लाडकी बहीण योजना ऑनलाइन अर्ज कसा करावा"
+      },
+      "channelName": "WCD Maharashtra Guides",
+      "searchQuery": "Majhi Ladki Bahin Yojana online apply ladakibahin.maharashtra.gov.in"
+    }
+  },
+  "demo-mh-pwd-skill-grant": {
+    "slug": "demo-mh-pwd-skill-grant",
+    "overview": {
+      "en": "Demo scheme fixture used to demonstrate Schemio's deterministic real-time matching and proactive SMS/WhatsApp scheme-launch notifications for eligible PwD citizens in Maharashtra.",
+      "hi": "यह एक डेमो योजना है जिसका उपयोग Schemio के त्वरित पात्रता मिलान और SMS/WhatsApp अलर्ट के प्रदर्शन हेतु किया जाता है।",
+      "mr": "ही एक डेमो योजना असून Schemio चे अचूक पात्रता जुळणी व SMS/WhatsApp अलर्ट दाखवण्यासाठी वापरली जाते."
+    },
+    "applicationSteps": [
+      {
+        "title": { "en": "Verify eligibility in Co-Pilot", "hi": "सह-सलाहकार में पात्रता जाँचें", "mr": "सह-सल्लागारात पात्रता तपासा" },
+        "description": {
+          "en": "Confirm Maharashtra residence, age 18+, and 40%+ disability benchmark.",
+          "hi": "महाराष्ट्र निवास, 18+ आयु और 40%+ दिव्यांगता की पुष्टि करें।",
+          "mr": "महाराष्ट्र रहिवास, 18+ वय आणि 40%+ अपंगत्वाची खात्री करा."
+        },
+        "mode": "online"
+      },
+      {
+        "title": { "en": "Keep UDID & DBT bank ready", "hi": "UDID और DBT बैंक खाता तैयार रखें", "mr": "UDID व DBT बँक खाते तयार ठेवा" },
+        "description": {
+          "en": "Ensure Step-0 UDID card and Aadhaar–Bank DBT seeding are active.",
+          "hi": "सुनिश्चित करें कि UDID कार्ड और आधार-बैंक सीडिंग सक्रिय हैं।",
+          "mr": "UDID कार्ड आणि आधार-बँक सीडिंग सक्रिय असल्याची खात्री करा."
+        },
+        "mode": "online"
+      }
+    ],
+    "youtube": {
+      "title": {
+        "en": "Digital Skill Training for Divyangjan — Overview",
+        "hi": "दिव्यांगजन डिजिटल कौशल प्रशिक्षण जानकारी",
+        "mr": "दिव्यांगजन डिजिटल कौशल्य प्रशिक्षण माहिती"
+      },
+      "channelName": "Skill India / DEPwD",
+      "searchQuery": "Skill India digital skill training for persons with disabilities DEPwD"
+    }
+  },
+  "mh-ews-student-stipend": {
+    "slug": "mh-ews-student-stipend",
+    "overview": {
+      "en": "Provides ₹12,000/year Direct Benefit Transfer (DBT) stipend support to eligible Economically Weaker Section (EWS) higher-education students residing in Maharashtra with annual family income up to ₹8 lakh.",
+      "hi": "महाराष्ट्र के पात्र आर्थिक रूप से कमजोर वर्ग (EWS) के उच्च शिक्षा छात्रों (वार्षिक पारिवारिक आय ≤₹8 लाख) को ₹12,000/वर्ष DBT सहायता प्रदान करती है।",
+      "mr": "महाराष्ट्रातील पात्र आर्थिकदृष्ट्या दुर्बल घटक (EWS) उच्च शिक्षण विद्यार्थ्यांना (वार्षिक कुटुंब उत्पन्न ≤₹8 लाख) दरवर्षी ₹12,000 DBT शिष्यवृत्ती देते."
+    },
+    "applicationSteps": [
+      {
+        "title": { "en": "Register on MahaDBT portal", "hi": "MahaDBT पोर्टल पर पंजीकरण करें", "mr": "MahaDBT पोर्टलवर नोंदणी करा" },
+        "description": {
+          "en": "Create an applicant profile on mahadbt.maharashtra.gov.in using Aadhaar authentication and mobile verification.",
+          "hi": "mahadbt.maharashtra.gov.in पर आधार और मोबाइल सत्यापन से आवेदक प्रोफ़ाइल बनाएँ।",
+          "mr": "mahadbt.maharashtra.gov.in वर आधार व मोबाइल पडताळणीसह अर्जदार प्रोफाइल तयार करा."
+        },
+        "mode": "online",
+        "portalUrl": "https://mahadbt.maharashtra.gov.in"
+      },
+      {
+        "title": { "en": "Upload EWS, Income & Bonafide certificates", "hi": "EWS, आय और बोनाफाइड प्रमाणपत्र अपलोड करें", "mr": "EWS, उत्पन्न व बोनाफाईड दाखले अपलोड करा" },
+        "description": {
+          "en": "Attach your valid income certificate (≤₹8L), college bonafide certificate, and ensure your bank account is Aadhaar-seeded.",
+          "hi": "मान्य आय प्रमाणपत्र (≤₹8L), कॉलेज बोनाफाइड संलग्न करें और आधार-बैंक सीडिंग जाँचें।",
+          "mr": "वैध उत्पन्न दाखला (≤₹8L), महाविद्यालय बोनाफाईड जोडा आणि आधार-बँक सीडिंग तपासा."
+        },
+        "mode": "online",
+        "portalUrl": "https://mahadbt.maharashtra.gov.in"
+      },
+      {
+        "title": { "en": "Institute scrutiny & DBT disbursement", "hi": "संस्थान जाँच और DBT भुगतान", "mr": "संस्था पडताळणी व DBT जमा" },
+        "description": {
+          "en": "After college verification, the ₹12,000 annual stipend is credited directly to your Aadhaar-linked bank account.",
+          "hi": "कॉलेज सत्यापन के बाद ₹12,000 वार्षिक सहायता सीधे आपके आधार-लिंक खाते में जमा होती है।",
+          "mr": "महाविद्यालय पडताळणीनंतर ₹12,000 वार्षिक शिष्यवृत्ती थेट तुमच्या आधार-संलग्न खात्यात जमा होते."
+        },
+        "mode": "online"
+      }
+    ],
+    "youtube": {
+      "title": {
+        "en": "MahaDBT EWS Scholarship Application — Step-by-Step Guide",
+        "hi": "MahaDBT EWS छात्रवृत्ति ऑनलाइन आवेदन प्रक्रिया",
+        "mr": "MahaDBT EWS शिष्यवृत्ती ऑनलाइन अर्ज कसा करावा"
+      },
+      "channelName": "MahaDBT Student Guides",
+      "searchQuery": "MahaDBT EWS scholarship apply online Maharashtra step by step"
+    }
+  }
+}

@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#DCECF2"/>
+      <stop offset="55%" stop-color="#EEF5EC"/>
+      <stop offset="100%" stop-color="#F7F5E8"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#F9D976" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#F4C259" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#F4C259" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="farHill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#B8CFA8"/>
+      <stop offset="100%" stop-color="#9EBC8D"/>
+    </linearGradient>
+    <linearGradient id="fieldBase" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9BB968"/>
+      <stop offset="100%" stop-color="#6F9043"/>
+    </linearGradient>
+    <linearGradient id="soilGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#9C7148"/>
+      <stop offset="100%" stop-color="#7B5433"/>
+    </linearGradient>
+    <linearGradient id="tractorBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#53783E"/>
+      <stop offset="100%" stop-color="#355226"/>
+    </linearGradient>
+    <linearGradient id="shirtGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#638749"/>
+      <stop offset="100%" stop-color="#436031"/>
+    </linearGradient>
+    <clipPath id="fieldClip">
+      <rect x="0" y="212" width="640" height="148"/>
+    </clipPath>
+  </defs>
+
+  <!-- Atmospheric Sky -->
+  <rect width="640" height="360" fill="url(#sky)"/>
+  <circle cx="468" cy="116" r="88" fill="url(#sunGlow)"/>
+  <circle cx="468" cy="116" r="36" fill="#F6C85F"/>
+
+  <!-- Soft Editorial Clouds -->
+  <g fill="#FFFFFF" opacity="0.9">
+    <path d="M74 96c0-9 7-16 16-16 3 0 6 1 8 2 4-10 14-17 26-17 15 0 27 11 29 25 8 0 15 6 15 13H62c0-4 5-7 12-7z"/>
+    <path d="M510 78c0-6 5-11 11-11 2 0 4 1 6 2 3-7 10-12 18-12 11 0 19 8 21 18 6 0 10 4 10 9h-76c0-3 4-6 10-6z"/>
+  </g>
+
+  <!-- Distant Mountains & Grain Silo -->
+  <path d="M0 194 Q120 146 250 176 Q360 148 485 178 Q565 164 640 176 V220 H0 Z" fill="url(#farHill)" opacity="0.72"/>
+  <g transform="translate(534 104)">
+    <path d="M8 22 C8 8 56 8 56 22 V108 H8 Z" fill="#C7D0CA"/>
+    <path d="M32 11 C46 11 56 15 56 22 V108 H32 Z" fill="#AEBBB4"/>
+    <line x1="8" y1="36" x2="56" y2="36" stroke="#9AA8A0" stroke-width="1.5"/>
+    <line x1="8" y1="58" x2="56" y2="58" stroke="#9AA8A0" stroke-width="1.5"/>
+    <line x1="8" y1="80" x2="56" y2="80" stroke="#9AA8A0" stroke-width="1.5"/>
+    <path d="M-12 108 C-6 88 18 84 26 98 C34 82 64 80 74 108 Z" fill="#52743D"/>
+  </g>
+
+  <!-- Perspective Crop Rows & Furrows (Reference 1 & 2 Fusion) -->
+  <rect x="0" y="212" width="640" height="148" fill="url(#fieldBase)"/>
+  <g clip-path="url(#fieldClip)">
+    <!-- Rich perspective soil strips -->
+    <polygon points="80,212 130,212 -30,360 -110,360" fill="url(#soilGrad)"/>
+    <polygon points="188,212 238,212 95,360 15,360" fill="url(#soilGrad)"/>
+    <polygon points="296,212 346,212 240,360 160,360" fill="url(#soilGrad)"/>
+    <polygon points="404,212 454,212 390,360 310,360" fill="url(#soilGrad)"/>
+    <polygon points="512,212 562,212 545,360 465,360" fill="url(#soilGrad)"/>
+    <!-- Lush rhythmic crop tufts along the green ridges -->
+    <g fill="#5C8036">
+      <circle cx="152" cy="236" r="10"/><circle cx="136" cy="256" r="12"/><circle cx="116" cy="280" r="14"/><circle cx="92" cy="312" r="16"/>
+      <circle cx="264" cy="236" r="10"/><circle cx="248" cy="258" r="12"/><circle cx="228" cy="284" r="14"/><circle cx="204" cy="318" r="16"/>
+      <circle cx="372" cy="236" r="10"/><circle cx="360" cy="260" r="12"/><circle cx="344" cy="288" r="14"/><circle cx="326" cy="322" r="16"/>
+      <circle cx="480" cy="236" r="10"/><circle cx="476" cy="260" r="12"/><circle cx="468" cy="288" r="14"/><circle cx="460" cy="324" r="16"/>
+    </g>
+    <g fill="#8BB257">
+      <circle cx="158" cy="234" r="7"/><circle cx="143" cy="254" r="9"/><circle cx="124" cy="278" r="10"/><circle cx="101" cy="310" r="12"/>
+      <circle cx="270" cy="234" r="7"/><circle cx="255" cy="256" r="9"/><circle cx="236" cy="282" r="10"/><circle cx="212" cy="316" r="12"/>
+      <circle cx="378" cy="234" r="7"/><circle cx="366" cy="258" r="9"/><circle cx="350" cy="286" r="10"/><circle cx="334" cy="320" r="12"/>
+      <circle cx="486" cy="234" r="7"/><circle cx="482" cy="258" r="9"/><circle cx="474" cy="286" r="10"/><circle cx="466" cy="322" r="12"/>
+    </g>
+  </g>
+
+  <!-- Detailed Modern Green Tractor with Ground Shadow -->
+  <ellipse cx="408" cy="266" rx="108" ry="14" fill="#2A3C1E" opacity="0.28"/>
+  <g transform="translate(298 122)">
+    <!-- Hitch plow behind tractor -->
+    <rect x="170" y="96" width="44" height="10" rx="4" fill="#3D4C3E"/>
+    <rect x="178" y="106" width="6" height="18" rx="3" fill="#263127"/>
+    <rect x="196" y="106" width="6" height="18" rx="3" fill="#263127"/>
+    <rect x="210" y="106" width="6" height="18" rx="3" fill="#263127"/>
+    <!-- Exhaust stack & beacon -->
+    <rect x="86" y="0" width="12" height="22" rx="5" fill="#273226"/>
+    <!-- Cab roof & glass -->
+    <path d="M56 16 H134 C140 16 144 20 144 25 L152 68 H44 L52 25 C53 20 56 16 56 16 Z" fill="url(#tractorBody)"/>
+    <path d="M62 24 H130 L138 62 H54 Z" fill="#C9E1E8"/>
+    <path d="M64 24 H94 L82 62 H56 Z" fill="#E6F4F7" opacity="0.65"/>
+    <line x1="98" y1="24" x2="100" y2="62" stroke="#355226" stroke-width="3.5"/>
+    <!-- Hood -->
+    <path d="M22 60 H148 C156 60 162 66 162 74 V108 H12 V74 C12 66 16 60 22 60 Z" fill="#FAFBF7"/>
+    <path d="M12 96 H162 V118 H12 Z" fill="url(#tractorBody)"/>
+    <!-- Front grille & warm headlights -->
+    <rect x="20" y="72" width="54" height="18" rx="9" fill="#253023"/>
+    <circle cx="34" cy="81" r="4.5" fill="#F8D26C"/>
+    <circle cx="60" cy="81" r="4.5" fill="#F8D26C"/>
+    <line x1="42" y1="81" x2="52" y2="81" stroke="#6E8268" stroke-width="2" stroke-linecap="round"/>
+    <!-- Rear Fender -->
+    <path d="M116 74 C116 56 168 56 172 88 H162 C158 66 124 66 124 88 Z" fill="#3B5B2A"/>
+    <!-- Front Wheel -->
+    <circle cx="32" cy="124" r="24" fill="#2A332A"/>
+    <circle cx="32" cy="124" r="15" fill="#3D4A3D"/>
+    <circle cx="32" cy="124" r="9" fill="#EEF2E6"/>
+    <circle cx="32" cy="124" r="3.5" fill="#54733F"/>
+    <!-- Rear Large Wheel -->
+    <circle cx="144" cy="116" r="35" fill="#2A332A"/>
+    <circle cx="144" cy="116" r="24" fill="#3C4A3C"/>
+    <circle cx="144" cy="116" r="15" fill="#EEF2E6"/>
+    <circle cx="144" cy="116" r="6" fill="#54733F"/>
+  </g>
+
+  <!-- Editorial Indian Farmer Holding Smart Tablet (References 1 & 2) -->
+  <g transform="translate(86 84)">
+    <!-- Back arm & tablet -->
+    <path d="M108 122 L152 142 L144 156 L98 138 Z" fill="#DF9C72"/>
+    <g transform="translate(130 98) rotate(12)">
+      <rect width="54" height="38" rx="7" fill="#242E24"/>
+      <rect x="4" y="4" width="46" height="30" rx="4" fill="#E3F0D9"/>
+      <rect x="10" y="10" width="18" height="5" rx="2.5" fill="#4E703B"/>
+      <rect x="10" y="19" width="28" height="4" rx="2" fill="#9BB97E"/>
+      <circle cx="39" cy="14" r="4" fill="#F2B84B"/>
+    </g>
+    <!-- Trousers / Dhoti shadow -->
+    <path d="M40 198 H108 L114 276 H34 Z" fill="#2F4624"/>
+    <line x1="74" y1="208" x2="72" y2="276" stroke="#22351A" stroke-width="2.5"/>
+    <!-- Kurta / Shirt with sleeve fold -->
+    <path d="M36 106 C38 86 54 78 76 78 C98 78 112 90 116 112 L134 134 L112 152 L104 140 L108 202 H38 L34 136 Z" fill="url(#shirtGrad)"/>
+    <path d="M62 79 C70 88 82 88 88 79" stroke="#314824" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="75" y1="86" x2="75" y2="112" stroke="#314824" stroke-width="2" stroke-linecap="round"/>
+    <!-- Neck & Head -->
+    <path d="M64 60 H84 V82 C78 86 70 86 64 82 Z" fill="#D28D63"/>
+    <path d="M52 40 C52 22 96 22 96 42 C96 58 88 68 74 68 C60 68 52 56 52 40 Z" fill="#E5A57C"/>
+    <!-- Ear -->
+    <circle cx="54" cy="44" r="5" fill="#DF9B70"/>
+    <!-- Expressive eye, brow, mustache & warm smile -->
+    <path d="M78 36 Q84 33 90 36" stroke="#25211D" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="84" cy="42" r="2.2" fill="#25211D"/>
+    <path d="M78 51 Q84 48 92 51" stroke="#25211D" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M81 56 Q86 58 90 55" stroke="#8C4930" stroke-width="1.8" stroke-linecap="round"/>
+    <!-- Crisp Folded White Turban (Reference 2 homage) -->
+    <path d="M46 36 C44 14 98 10 100 32 C94 36 86 30 74 30 C62 30 52 38 46 36 Z" fill="#FBF9F2" stroke="#D9D3BE" stroke-width="1.5"/>
+    <path d="M52 24 Q74 14 94 24" stroke="#DDD7C2" stroke-width="2" stroke-linecap="round"/>
+    <path d="M58 18 Q76 12 90 19" stroke="#E5E0CE" stroke-width="1.8" stroke-linecap="round"/>
+  </g>
+
+  <!-- Subtle Floating DBT Coin Badge -->
+  <g transform="translate(556 26)">
+    <circle cx="26" cy="26" r="24" fill="#FFFFFF" opacity="0.92"/>
+    <circle cx="26" cy="26" r="19" fill="#F4C764"/>
+    <text x="26" y="33" text-anchor="middle" font-family="system-ui,sans-serif" font-size="22" font-weight="700" fill="#2E4427">₹</text>
+  </g>
+</svg>

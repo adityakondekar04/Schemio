@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <defs>
+    <linearGradient id="roomBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#EDF4EC"/>
+      <stop offset="100%" stop-color="#F7F5EA"/>
+    </linearGradient>
+    <linearGradient id="windowGlow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D7ECEE"/>
+      <stop offset="100%" stop-color="#F8EBC7"/>
+    </linearGradient>
+    <linearGradient id="deskTop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#A6744C"/>
+      <stop offset="100%" stop-color="#845836"/>
+    </linearGradient>
+    <linearGradient id="sweater" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#587A43"/>
+      <stop offset="100%" stop-color="#3B562D"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Warm Study Room Backdrop -->
+  <rect width="640" height="360" fill="url(#roomBg)"/>
+  <!-- Arched Window with Sunlight -->
+  <path d="M446 66 C446 30 476 16 510 16 C544 16 574 30 574 66 V220 H446 Z" fill="url(#windowGlow)" stroke="#FFFFFF" stroke-width="6"/>
+  <circle cx="530" cy="86" r="24" fill="#F5C963"/>
+  <line x1="510" y1="16" x2="510" y2="220" stroke="#FFFFFF" stroke-width="4"/>
+  <line x1="446" y1="128" x2="574" y2="128" stroke="#FFFFFF" stroke-width="4"/>
+
+  <!-- Wall Shelf & Botanical Plant -->
+  <rect x="64" y="96" width="136" height="8" rx="4" fill="#C4B395"/>
+  <g transform="translate(82 42)">
+    <path d="M8 28 H40 L35 54 H13 Z" fill="#C9704C"/>
+    <path d="M24 28 C10 12 10 0 24 0 C28 12 28 20 24 28 Z" fill="#54773F"/>
+    <path d="M24 28 C38 14 44 2 30 4 C24 14 22 22 24 28 Z" fill="#82A65F"/>
+  </g>
+  <rect x="140" y="62" width="12" height="34" rx="3" fill="#466537"/>
+  <rect x="155" y="54" width="14" height="42" rx="3" fill="#E3B353"/>
+  <rect x="172" y="68" width="12" height="28" rx="3" fill="#C9704C"/>
+
+  <!-- Ground shadow beneath desk -->
+  <ellipse cx="320" cy="336" rx="230" ry="12" fill="#32412A" opacity="0.14"/>
+
+  <!-- Study Desk -->
+  <rect x="66" y="256" width="508" height="18" rx="8" fill="url(#deskTop)"/>
+  <rect x="96" y="274" width="16" height="62" rx="6" fill="#6F4A2E"/>
+  <rect x="528" y="274" width="16" height="62" rx="6" fill="#6F4A2E"/>
+
+  <!-- Books + Graduation Cap Stack -->
+  <g transform="translate(96 142)">
+    <rect x="0" y="90" width="118" height="24" rx="6" fill="#466537"/>
+    <rect x="10" y="96" width="98" height="4" rx="2" fill="#EBF2E2" opacity="0.5"/>
+    <rect x="8" y="66" width="108" height="24" rx="6" fill="#C9704C"/>
+    <rect x="18" y="72" width="88" height="4" rx="2" fill="#FDF3E7" opacity="0.5"/>
+    <rect x="16" y="46" width="94" height="20" rx="5" fill="#E9B854"/>
+    <!-- Graduation Cap -->
+    <polygon points="62,0 116,20 62,40 8,20" fill="#2A3626"/>
+    <path d="M32 30 V46 C32 52 92 52 92 46 V30" fill="#3D4F37"/>
+    <path d="M108 22 V52" stroke="#F4C764" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="108" cy="54" r="5" fill="#F4C764"/>
+  </g>
+
+  <!-- Focused Student & Modern Laptop -->
+  <g transform="translate(248 82)">
+    <!-- Chair back -->
+    <rect x="34" y="92" width="104" height="82" rx="22" fill="#D8E2CE"/>
+    <!-- Head & Hair -->
+    <circle cx="86" cy="46" r="26" fill="#E2A178"/>
+    <path d="M60 44 C60 16 112 14 114 44 C104 34 74 34 60 44 Z" fill="#2A3127"/>
+    <circle cx="96" cy="46" r="2.2" fill="#241E1A"/>
+    <path d="M90 56 Q96 60 102 56" stroke="#8C4A33" stroke-width="2" stroke-linecap="round"/>
+    <!-- Glasses (subtle academic detail) -->
+    <circle cx="96" cy="46" r="7" stroke="#2F3B2B" stroke-width="1.8" fill="none"/>
+    <line x1="89" y1="46" x2="78" y2="44" stroke="#2F3B2B" stroke-width="1.8"/>
+    <!-- Neck & Torso -->
+    <rect x="78" y="70" width="16" height="16" rx="5" fill="#D28E64"/>
+    <path d="M40 174 C40 114 58 84 86 84 C114 84 134 114 134 174 Z" fill="url(#sweater)"/>
+    <path d="M74 86 L86 98 L98 86" stroke="#FAF7EE" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Laptop -->
+    <path d="M126 112 H222 L208 174 H112 Z" fill="#2F3D2A"/>
+    <path d="M133 120 H214 L203 166 H122 Z" fill="#E5F1DB"/>
+    <rect x="138" y="130" width="44" height="6" rx="3" fill="#4E703B"/>
+    <rect x="138" y="142" width="54" height="5" rx="2.5" fill="#A8C190"/>
+    <rect x="100" y="168" width="124" height="8" rx="4" fill="#51634B"/>
+  </g>
+
+  <!-- Warm Coffee Mug -->
+  <g transform="translate(502 222)">
+    <rect width="28" height="34" rx="6" fill="#FFFFFF" stroke="#D1DBC4" stroke-width="2"/>
+    <path d="M28 8 C36 8 36 24 28 24" stroke="#D1DBC4" stroke-width="3" fill="none"/>
+    <path d="M10 -4 Q14 -12 10 -18" stroke="#C5D2B8" stroke-width="2" stroke-linecap="round"/>
+    <path d="M18 -4 Q22 -12 18 -18" stroke="#C5D2B8" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

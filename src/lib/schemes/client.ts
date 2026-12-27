@@ -26,6 +26,7 @@ export interface ApiSchemeSummary {
   } | null;
   tags: string[];
   isDemo: boolean;
+  metadata?: Record<string, unknown>;
   requiredDocuments: string[];
   alternativeSchemeSlugs: string[];
   predicateCount: number;
@@ -65,7 +66,14 @@ export function mapApiSchemeToRuleDocument(
     officialPortalUrl: summary.officialPortalUrl,
     ...(summary.deadline ? { deadline: summary.deadline } : {}),
     tags: summary.tags,
-    ...(summary.isDemo ? { metadata: { isDemo: true } } : {}),
+    ...(summary.metadata || summary.isDemo
+      ? {
+          metadata: {
+            ...(summary.metadata ?? {}),
+            ...(summary.isDemo ? { isDemo: true } : {}),
+          },
+        }
+      : {}),
     rules: summary.rules,
     requiredDocuments: summary.requiredDocuments,
     alternativeSchemeSlugs: summary.alternativeSchemeSlugs,
@@ -122,6 +130,7 @@ export async function fetchActiveSchemes(options?: {
   const promise = (async () => {
     const res = await fetch("/api/schemes", {
       method: "GET",
+      cache: force ? "no-store" : "default",
       headers: { Accept: "application/json" },
     });
 

@@ -44,6 +44,7 @@ function summarizeRecord(
     deadline: record.doc.deadline ?? null,
     tags: record.doc.tags,
     isDemo: record.doc.metadata?.isDemo === true,
+    ...(record.doc.metadata ? { metadata: record.doc.metadata } : {}),
     requiredDocuments: record.doc.requiredDocuments,
     alternativeSchemeSlugs: record.doc.alternativeSchemeSlugs,
     predicateCount: predicates.length,

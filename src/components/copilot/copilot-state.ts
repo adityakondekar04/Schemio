@@ -1,6 +1,12 @@
+import type {
+  CopilotUiAction,
+  CopilotWorkflowState,
+  SchemeChecklistSummary,
+} from "@/lib/chat/workflow";
 import type { PivotRecommendation, SchemeEvaluation } from "@/lib/engine";
 import { formatFactValue, getFactLabel, type Lang } from "@/lib/i18n";
 import type { FactKey, FactProvenanceMap, UserProfileFacts } from "@/lib/types/facts";
+import type { SchemeGuide } from "@/lib/types/guides";
 
 export const COPILOT_SESSION_KEY = "schemio-copilot-session-id";
 export const COPILOT_LANG_KEY = "schemio-lang";
@@ -45,6 +51,8 @@ export interface CopilotMessage {
   trace?: CopilotMessageTrace;
   /** Clickable eligible scheme slugs surfaced inline beneath assistant prose. */
   eligibleSlugs?: string[];
+  /** Structured UI actions rendered inline beneath assistant messages. */
+  uiActions?: CopilotUiAction[];
   replyMode?: "qwen" | "deterministic";
 }
 
@@ -88,14 +96,20 @@ export interface CopilotSessionPayload {
     role: "user" | "assistant";
     content: string;
     timestamp: string;
+    uiActions?: CopilotUiAction[];
   }[];
   asked?: FactKey[];
+  workflow?: CopilotWorkflowState;
+  checklist?: SchemeChecklistSummary | null;
+  selectedSchemeGuide?: SchemeGuide | null;
   evaluationSnapshot?: {
     asked?: FactKey[];
     schemes?: SchemeEvaluation[];
     pivots?: PivotRecommendation[];
     nextQuestion?: CopilotNextQuestion | null;
     readyForReview?: boolean;
+    workflow?: CopilotWorkflowState;
+    uiActions?: CopilotUiAction[];
   };
 }
 
@@ -114,6 +128,10 @@ export interface CopilotTurnPayload {
   needsConfirmation: { fact: FactKey; value: unknown; confidence?: number }[];
   extractionFailed: boolean;
   readyForReview: boolean;
+  workflow?: CopilotWorkflowState;
+  uiActions?: CopilotUiAction[];
+  checklist?: SchemeChecklistSummary | null;
+  selectedSchemeGuide?: SchemeGuide | null;
   assistantReply?: string;
   replyMode?: "qwen" | "deterministic";
   mode: "qwen" | "mock";

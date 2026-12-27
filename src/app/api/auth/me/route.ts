@@ -1,3 +1,4 @@
+import { isAdminEmail } from "@/lib/auth/admin";
 import { getSessionUser } from "@/lib/auth/session";
 import { fail, ok } from "@/lib/http";
 
@@ -9,5 +10,10 @@ export async function GET() {
   if (!user) {
     return fail("UNAUTHORIZED", "Authentication required.", 401);
   }
-  return ok({ user });
+  return ok({
+    user: {
+      ...user,
+      isAdmin: isAdminEmail(user.email),
+    },
+  });
 }
