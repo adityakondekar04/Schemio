@@ -1,8 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Loader2 } from "lucide-react";
+import { saveHeroHandoff } from "@/components/copilot/HeroHandoff";
 import {
   PromptBox,
   type PromptBoxStatus,
@@ -113,13 +115,13 @@ interface HeroChatboxProps {
 }
 
 export function HeroChatbox({ lang, onAnnounce }: HeroChatboxProps) {
+  const router = useRouter();
   const reduced = !!useReducedMotion();
   const [value, setValue] = useState("");
   const [status, setStatus] = useState<PromptBoxStatus>("idle");
   const [micState, setMicState] = useState<RecorderState>("idle");
   const [micLevel, setMicLevel] = useState(0);
   const [micError, setMicError] = useState<string | null>(null);
-  const [submittedPreview, setSubmittedPreview] = useState<string | null>(null);
   const timerRef = useRef<number | null>(null);
 
   const copy = CHATBOX_COPY[lang];
@@ -133,18 +135,19 @@ export function HeroChatbox({ lang, onAnnounce }: HeroChatboxProps) {
   }, []);
 
   const handleSubmit = (prompt: string, effort: PromptEffort) => {
+    const clean = prompt.trim();
+    if (!clean) return;
     setStatus("streaming");
-    const notice = copy.submittedNotice(prompt, effort.label);
-    setSubmittedPreview(notice);
-    onAnnounce(notice);
+    saveHeroHandoff({ text: clean, language: lang });
+    onAnnounce(copy.submittedNotice(clean, effort.label));
 
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
     }
     timerRef.current = window.setTimeout(() => {
-      setStatus("idle");
       timerRef.current = null;
-    }, 1600);
+      router.push("/copilot");
+    }, 350);
   };
 
   const handleStop = () => {
@@ -276,12 +279,6 @@ export function HeroChatbox({ lang, onAnnounce }: HeroChatboxProps) {
           className="mt-2.5 rounded-xl border border-[var(--color-text-error)]/30 bg-[var(--color-text-error)]/10 px-4 py-2 text-center text-[0.8125rem] font-medium text-[var(--color-text-error)] backdrop-blur-md"
         >
           {micError}
-        </p>
-      )}
-
-      {submittedPreview && (
-        <p className="mt-3 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface-muted)] px-4 py-2 text-center text-[0.8125rem] font-medium text-[var(--color-text-primary)] backdrop-blur-md">
-          {submittedPreview}
         </p>
       )}
     </div>

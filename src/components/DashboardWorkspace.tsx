@@ -24,10 +24,23 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import rawDocuments from "@/data/documents.json";
+import {
+  buildActionPlan,
+  evaluateSchemes,
+  type ActionPlan,
+  type PredicateResult,
+  type SchemeEvaluation,
+} from "@/lib/engine";
+import { profileToFacts } from "@/lib/facts/profileToFacts";
+import {
+  fetchActiveSchemes,
+  getLocalizedSchemeName,
+  mapApplicationMode,
+} from "@/lib/schemes/client";
+import { DocumentsMapSchema, type DocumentsMap } from "@/lib/types/documents";
 import {
   DEFAULT_PROFILE,
-  SCHEMES,
-  evaluateScheme,
   type AreaOption,
   type CategoryOption,
   type DashboardProfile,
@@ -35,11 +48,8 @@ import {
   type GenderOption,
   type IncomeBand,
   type OccupationOption,
-  type SchemeCategory,
-  type SchemeEvaluation,
-  type SchemeItem,
-  type SchemeVerdictStatus,
-} from "@/data/schemes";
+} from "@/lib/types/profile";
+import type { SchemeRuleDocument } from "@/lib/types/rules";
 import {
   applyColorSchemeMeta,
   readStoredTheme,
@@ -131,6 +141,48 @@ const OCCUPATION_LABELS: Record<OccupationOption, string> = {
   retired: "Retired",
 };
 
+type SchemeVerdictStatus = "eligible" | "needs_info" | "ineligible";
+type DisplayMode = "Online" | "Hybrid" | "1 Visit";
+
+const DOCUMENTS_MAP: DocumentsMap = DocumentsMapSchema.parse(rawDocuments);
+
+function toVerdictStatus(verdict: SchemeEvaluation["verdict"]): SchemeVerdictStatus {
+  if (verdict === "ELIGIBLE") return "eligible";
+  if (verdict === "INSUFFICIENT_INFO") return "needs_info";
+  return "ineligible";
+}
+
+function matchesChipFilter(scheme: SchemeRuleDocument, filter: ChipFilter): boolean {
+  switch (filter) {
+    case "all":
+      return true;
+    case "Central":
+      return scheme.level === "central";
+    case "Maharashtra":
+      return scheme.state === "Maharashtra";
+    case "Disability":
+      return scheme.tags.includes("pwd");
+    case "Education":
+      return scheme.tags.includes("student") || scheme.tags.includes("scholarship");
+    case "Farmers":
+      return scheme.tags.includes("farmer");
+    case "Women":
+      return scheme.tags.includes("women");
+  }
+}
+
+function formatLevelBadge(scheme: SchemeRuleDocument): string {
+  return scheme.level === "central" ? "Central" : scheme.state ?? "State";
+}
+
+function getHostnameLabel(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return "official portal";
+  }
+}
+
 function StatusPill({ status }: { status: SchemeVerdictStatus }) {
   if (status === "eligible") {
     return (
@@ -162,7 +214,7 @@ const VERDICT_RANK: Record<SchemeVerdictStatus, number> = {
   ineligible: 2,
 };
 
-const MODE_RANK: Record<SchemeItem["mode"], number> = {
+const MODE_RANK: Record<DisplayMode, number> = {
   Online: 0,
   Hybrid: 1,
   "1 Visit": 2,
@@ -172,28 +224,21 @@ export function DashboardWorkspace() {
   const router = useRouter();
   const [profile, setProfile] = useState<DashboardProfile>(DEFAULT_PROFILE);
   const [isProfileLoading, setIsProfileLoading] = useState(true);
+  const [liveSchemes, setLiveSchemes] = useState<SchemeRuleDocument[]>([]);
+  const [isSchemesLoading, setIsSchemesLoading] = useState(true);
+  const [schemesError, setSchemesError] = useState<string | null>(null);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const profileVersionRef = useRef<number | undefined>(undefined);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveAbortRef = useRef<AbortController | null>(null);
   const pendingPatchRef = useRef<Record<string, unknown>>({});
   const [savedIds, setSavedIds] = useState<string[]>([]);
-  const [registryMeta, setRegistryMeta] = useState<
-    Record<
-      string,
-      {
-        version: number;
-        lastVerifiedDate: string;
-        predicateCount: number;
-        unverifiedCitationCount: number;
-      }
-    >
-  >({});
   const [navSection, setNavSection] = useState<NavSection>("all");
   const [chipFilter, setChipFilter] = useState<ChipFilter>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortMode, setSortMode] = useState<SortMode>("match");
-  const [selectedScheme, setSelectedScheme] = useState<SchemeItem | null>(null);
+  const [selectedScheme, setSelectedScheme] =
+    useState<SchemeRuleDocument | null>(null);
   const [alertPhone, setAlertPhone] = useState("");
   const [alertSaved, setAlertSaved] = useState(false);
   const [announcement, setAnnouncement] = useState("");
@@ -295,46 +340,26 @@ export function DashboardWorkspace() {
       }
     }
 
-    async function fetchRegistryMeta() {
+    async function loadSchemes() {
       try {
-        const res = await fetch("/api/schemes", {
-          method: "GET",
-          cache: "no-store",
-          signal: controller.signal,
-        });
-        if (!res.ok) return;
-        const json = (await res.json().catch(() => null)) as
-          | {
-              ok: true;
-              data: {
-                schemes?: {
-                  slug: string;
-                  version: number;
-                  lastVerifiedDate: string;
-                  predicateCount: number;
-                  unverifiedCitationCount: number;
-                }[];
-              };
-            }
-          | null;
-        if (!json?.ok || !Array.isArray(json.data.schemes)) return;
-        const next: typeof registryMeta = {};
-        for (const s of json.data.schemes) {
-          next[s.slug] = {
-            version: s.version,
-            lastVerifiedDate: s.lastVerifiedDate,
-            predicateCount: s.predicateCount,
-            unverifiedCitationCount: s.unverifiedCitationCount,
-          };
+        const docs = await fetchActiveSchemes();
+        if (!controller.signal.aborted) {
+          setLiveSchemes(docs);
+          setSchemesError(null);
         }
-        setRegistryMeta(next);
       } catch {
-        // Non-blocking enrichment; static fallback metadata remains visible
+        if (!controller.signal.aborted) {
+          setSchemesError("Could not load official schemes.");
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsSchemesLoading(false);
+        }
       }
     }
 
     fetchProfile();
-    fetchRegistryMeta();
+    void loadSchemes();
 
     try {
       const raw = window.localStorage.getItem(BOOKMARKS_KEY);
@@ -387,12 +412,12 @@ export function DashboardWorkspace() {
     );
   };
 
-  const toggleBookmark = (scheme: SchemeItem) => {
+  const toggleBookmark = (scheme: SchemeRuleDocument) => {
     setSavedIds((prev) => {
-      const exists = prev.includes(scheme.id);
+      const exists = prev.includes(scheme.slug);
       const next = exists
-        ? prev.filter((id) => id !== scheme.id)
-        : [...prev, scheme.id];
+        ? prev.filter((id) => id !== scheme.slug)
+        : [...prev, scheme.slug];
       try {
         window.localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(next));
       } catch {
@@ -510,39 +535,59 @@ export function DashboardWorkspace() {
     }
   };
 
-  const evaluated = useMemo(
-    () =>
-      SCHEMES.map((scheme) => ({
+  const derivedFacts = useMemo(() => profileToFacts(profile).facts, [profile]);
+
+  const evaluated = useMemo(() => {
+    if (liveSchemes.length === 0) return [];
+    const results = evaluateSchemes(derivedFacts, liveSchemes);
+    const bySlug = new Map(results.map((r) => [r.slug, r]));
+    return liveSchemes.map((scheme) => {
+      const evalResult = bySlug.get(scheme.slug)!;
+      return {
         scheme,
-        evalResult: evaluateScheme(scheme, profile),
-      })),
-    [profile]
-  );
+        evalResult,
+        status: toVerdictStatus(evalResult.verdict),
+        mode: mapApplicationMode(scheme.applicationMode),
+        displayName: getLocalizedSchemeName(scheme, profile.language),
+      };
+    });
+  }, [derivedFacts, liveSchemes, profile.language]);
 
   const eligibleCount = useMemo(
-    () => evaluated.filter((item) => item.evalResult.status === "eligible").length,
+    () => evaluated.filter((item) => item.status === "eligible").length,
     [evaluated]
   );
 
+  const needsInfoSummary = useMemo(() => {
+    const schemesNeedingInfo = evaluated.filter(
+      (item) => item.status === "needs_info"
+    );
+    const missingFacts = new Set<string>();
+    for (const item of schemesNeedingInfo) {
+      for (const u of item.evalResult.unknown) {
+        missingFacts.add(u.predicate.fact);
+      }
+    }
+    return {
+      schemeCount: schemesNeedingInfo.length,
+      questionCount: missingFacts.size,
+    };
+  }, [evaluated]);
+
   const visibleItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const list = evaluated.filter(({ scheme, evalResult }) => {
-      if (navSection === "eligible" && evalResult.status !== "eligible") {
+    const list = evaluated.filter(({ scheme, status, displayName }) => {
+      if (navSection === "eligible" && status !== "eligible") {
         return false;
       }
-      if (navSection === "saved" && !savedIds.includes(scheme.id)) {
+      if (navSection === "saved" && !savedIds.includes(scheme.slug)) {
         return false;
       }
-      if (
-        chipFilter === "Central" ||
-        chipFilter === "Maharashtra"
-      ) {
-        if (scheme.level !== chipFilter) return false;
-      } else if (chipFilter !== "all") {
-        if (scheme.category !== (chipFilter as SchemeCategory)) return false;
+      if (!matchesChipFilter(scheme, chipFilter)) {
+        return false;
       }
       if (q) {
-        const hay = `${scheme.name} ${scheme.description} ${scheme.benefit} ${scheme.level} ${scheme.category} ${scheme.highlightTag}`.toLowerCase();
+        const hay = `${displayName} ${scheme.name} ${scheme.department} ${scheme.benefitSummary} ${scheme.level} ${scheme.state ?? ""} ${scheme.tags.join(" ")}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -550,26 +595,35 @@ export function DashboardWorkspace() {
 
     return [...list].sort((a, b) => {
       if (sortMode === "alpha") {
-        return a.scheme.name.localeCompare(b.scheme.name);
+        return a.displayName.localeCompare(b.displayName);
       }
       if (sortMode === "online") {
-        const m = MODE_RANK[a.scheme.mode] - MODE_RANK[b.scheme.mode];
+        const m = MODE_RANK[a.mode] - MODE_RANK[b.mode];
         if (m !== 0) return m;
       }
-      const v = VERDICT_RANK[a.evalResult.status] - VERDICT_RANK[b.evalResult.status];
+      const v = VERDICT_RANK[a.status] - VERDICT_RANK[b.status];
       if (v !== 0) return v;
-      return a.scheme.name.localeCompare(b.scheme.name);
+      return a.displayName.localeCompare(b.displayName);
     });
   }, [chipFilter, evaluated, navSection, savedIds, searchQuery, sortMode]);
 
-  const openDetails = (scheme: SchemeItem) => {
+  const openDetails = (scheme: SchemeRuleDocument) => {
     setSelectedScheme(scheme);
     window.requestAnimationFrame(() => detailDrawerRef.current?.showModal());
   };
 
-  const selectedEval: SchemeEvaluation | null = selectedScheme
-    ? evaluateScheme(selectedScheme, profile)
+  const selectedEntry = selectedScheme
+    ? evaluated.find((e) => e.scheme.slug === selectedScheme.slug) ?? null
     : null;
+
+  const selectedPlan: ActionPlan | null = useMemo(() => {
+    if (!selectedScheme) return null;
+    try {
+      return buildActionPlan(selectedScheme, derivedFacts, DOCUMENTS_MAP, new Date());
+    } catch {
+      return null;
+    }
+  }, [selectedScheme, derivedFacts]);
 
   const profileSummaryChips = [
     profile.state,
@@ -620,7 +674,7 @@ export function DashboardWorkspace() {
                 id: "all" as const,
                 label: "All schemes",
                 icon: LayoutGrid,
-                count: SCHEMES.length,
+                count: liveSchemes.length,
               },
               {
                 id: "eligible" as const,
@@ -666,11 +720,11 @@ export function DashboardWorkspace() {
           <div className="my-2 border-t border-[var(--color-border-subtle)]/70" />
 
           <Link
-            href="/"
+            href="/copilot"
             className="schemio-btn flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 text-[0.875rem] font-medium text-[var(--color-text-secondary)] no-underline hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
           >
             <Sparkles className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            <span>Co-Pilot</span>
+            <span>Open in Co-Pilot</span>
           </Link>
 
           <button
@@ -974,8 +1028,67 @@ export function DashboardWorkspace() {
                 </div>
               </div>
 
+              {/* Deep-link Co-Pilot verification CTA when schemes still need facts */}
+              {!isSchemesLoading && needsInfoSummary.schemeCount > 0 && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-card)] px-4 py-3 shadow-[var(--shadow-dash-surface)]">
+                  <p className="text-[0.875rem] font-medium text-[var(--color-text-heading)]">
+                    Answer{" "}
+                    <span className="tabular-nums font-semibold">
+                      {needsInfoSummary.questionCount}
+                    </span>{" "}
+                    {needsInfoSummary.questionCount === 1 ? "question" : "questions"}{" "}
+                    to verify{" "}
+                    <span className="tabular-nums font-semibold">
+                      {needsInfoSummary.schemeCount}
+                    </span>{" "}
+                    {needsInfoSummary.schemeCount === 1 ? "scheme" : "schemes"}.
+                  </p>
+                  <Link
+                    href="/copilot"
+                    className="schemio-btn schemio-btn-primary inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-[var(--color-accent-solid)] px-4 text-[0.8125rem] font-medium text-[var(--color-text-on-accent)] no-underline"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>Open in Co-Pilot</span>
+                  </Link>
+                </div>
+              )}
+
               {/* 3-Column Scheme Cards Grid */}
-              {visibleItems.length === 0 ? (
+              {isSchemesLoading ? (
+                <div
+                  className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+                  aria-label="Loading schemes"
+                >
+                  {[0, 1, 2, 3, 4, 5].map((i) => (
+                    <div
+                      key={i}
+                      className="h-[220px] animate-pulse rounded-[22px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-card)]"
+                    />
+                  ))}
+                </div>
+              ) : schemesError ? (
+                <div className="flex flex-1 flex-col items-center justify-center rounded-[22px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-card)] px-6 py-16 text-center shadow-[var(--shadow-dash-surface)]">
+                  <p className="text-[1rem] font-semibold text-[var(--color-text-heading)]">
+                    {schemesError}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsSchemesLoading(true);
+                      setSchemesError(null);
+                      void fetchActiveSchemes({ force: true })
+                        .then((docs) => setLiveSchemes(docs))
+                        .catch(() =>
+                          setSchemesError("Could not load official schemes.")
+                        )
+                        .finally(() => setIsSchemesLoading(false));
+                    }}
+                    className="schemio-btn schemio-btn-primary mt-4 min-h-10 cursor-pointer rounded-full bg-[var(--color-accent-solid)] px-5 text-[0.875rem] font-medium text-[var(--color-text-on-accent)]"
+                  >
+                    Retry
+                  </button>
+                </div>
+              ) : visibleItems.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center rounded-[22px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-card)] px-6 py-16 text-center shadow-[var(--shadow-dash-surface)]">
                   <p className="text-[1rem] font-semibold text-[var(--color-text-heading)]">
                     No schemes match these filters
@@ -993,11 +1106,11 @@ export function DashboardWorkspace() {
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                  {visibleItems.map(({ scheme, evalResult }) => {
-                    const isSaved = savedIds.includes(scheme.id);
+                  {visibleItems.map(({ scheme, status, mode, displayName }) => {
+                    const isSaved = savedIds.includes(scheme.slug);
                     return (
                       <article
-                        key={scheme.id}
+                        key={scheme.slug}
                         className="dash-card flex min-w-0 flex-col justify-between rounded-[22px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-card)] p-5 shadow-[var(--shadow-dash-surface)]"
                       >
                         <div>
@@ -1005,9 +1118,9 @@ export function DashboardWorkspace() {
                           <div className="flex items-start justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span className="rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-canvas)] px-2.5 py-0.5 text-[0.6875rem] font-medium text-[var(--color-text-secondary)]">
-                                {scheme.level}
+                                {formatLevelBadge(scheme)}
                               </span>
-                              <StatusPill status={evalResult.status} />
+                              <StatusPill status={status} />
                             </div>
                             <button
                               type="button"
@@ -1015,8 +1128,8 @@ export function DashboardWorkspace() {
                               aria-pressed={isSaved}
                               aria-label={
                                 isSaved
-                                  ? `Remove ${scheme.name} from saved`
-                                  : `Save ${scheme.name}`
+                                  ? `Remove ${displayName} from saved`
+                                  : `Save ${displayName}`
                               }
                               className={`schemio-btn -me-1.5 -mt-1 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full ${
                                 isSaved
@@ -1032,25 +1145,29 @@ export function DashboardWorkspace() {
                             </button>
                           </div>
 
-                          {/* Title, Benefit & Short Description */}
-                          <h2 className="mt-3.5 text-[1rem] font-semibold leading-[1.3] tracking-[-0.015em] text-[var(--color-text-heading)]">
-                            {scheme.name}
+                          {/* Title, Benefit & Department */}
+                          <h2 className="mt-3.5 line-clamp-2 min-w-0 text-[1rem] font-semibold leading-[1.3] tracking-[-0.015em] text-[var(--color-text-heading)]">
+                            {displayName}
                           </h2>
                           <p className="mt-1 text-[0.8125rem] font-semibold text-[var(--color-accent-muted)]">
-                            {scheme.benefit}
+                            {scheme.benefitSummary}
                           </p>
                           <p className="mt-2 line-clamp-2 text-[0.8125rem] leading-[1.5] text-[var(--color-text-secondary)]">
-                            {scheme.description}
+                            {scheme.department}
                           </p>
 
                           {/* Compact Meta Tags */}
                           <div className="mt-3.5 flex flex-wrap items-center gap-1.5 text-[0.75rem] text-[var(--color-text-secondary)]">
                             <span className="rounded-full bg-[var(--color-bg-auth-pill)] px-2.5 py-0.5 font-medium">
-                              {scheme.mode}
+                              {mode}
                             </span>
-                            <span className="rounded-full bg-[var(--color-bg-auth-pill)] px-2.5 py-0.5">
-                              {scheme.highlightTag}
-                            </span>
+                            {scheme.deadline && (
+                              <span className="rounded-full bg-[var(--color-bg-auth-pill)] px-2.5 py-0.5">
+                                {scheme.deadline.type === "rolling"
+                                  ? "Rolling"
+                                  : scheme.deadline.date ?? scheme.deadline.label}
+                              </span>
+                            )}
                           </div>
                         </div>
 
@@ -1065,7 +1182,7 @@ export function DashboardWorkspace() {
                           </button>
 
                           <a
-                            href={scheme.officialUrl}
+                            href={scheme.officialPortalUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="schemio-btn schemio-btn-primary inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-[var(--color-accent-solid)] px-3.5 text-[0.8125rem] font-medium text-[var(--color-text-on-accent)] no-underline"
@@ -1099,142 +1216,162 @@ export function DashboardWorkspace() {
       {/* Scheme Details Slide-Over Drawer */}
       <dialog
         ref={detailDrawerRef}
-        aria-label={selectedScheme ? `${selectedScheme.name} details` : "Scheme details"}
+        aria-label={selectedEntry ? `${selectedEntry.displayName} details` : "Scheme details"}
         onClick={(e) => {
           if (e.target === detailDrawerRef.current) detailDrawerRef.current?.close();
         }}
         className="schemio-drawer"
       >
-        {selectedScheme && selectedEval && (
-          <div className="flex h-full flex-col justify-between overflow-y-auto overscroll-contain p-6">
-            <div>
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-canvas)] px-2.5 py-0.5 text-[0.6875rem] font-medium text-[var(--color-text-secondary)]">
-                    {selectedScheme.level}
-                  </span>
-                  <StatusPill status={selectedEval.status} />
+        {selectedEntry && (() => {
+          const { scheme, evalResult, status, displayName } = selectedEntry;
+          const allTrace: { item: PredicateResult; state: "pass" | "unknown" | "fail" }[] = [
+            ...evalResult.passed.map((item) => ({ item, state: "pass" as const })),
+            ...evalResult.unknown.map((item) => ({ item, state: "unknown" as const })),
+            ...evalResult.failed.fixableGaps.map((item) => ({ item, state: "fail" as const })),
+            ...evalResult.failed.hardExclusions.map((item) => ({ item, state: "fail" as const })),
+          ];
+          const totalRules = allTrace.length;
+          const unverifiedCount = allTrace.filter(
+            (r) => r.item.predicate.citation.unverified === true
+          ).length;
+
+          return (
+            <div className="flex h-full flex-col justify-between overflow-y-auto overscroll-contain p-6">
+              <div>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-canvas)] px-2.5 py-0.5 text-[0.6875rem] font-medium text-[var(--color-text-secondary)]">
+                      {formatLevelBadge(scheme)}
+                    </span>
+                    <StatusPill status={status} />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => detailDrawerRef.current?.close()}
+                    aria-label="Close scheme details"
+                    className="schemio-btn inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--color-border-subtle)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-surface-hover)]"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => detailDrawerRef.current?.close()}
-                  aria-label="Close scheme details"
-                  className="schemio-btn inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--color-border-subtle)] text-[var(--color-text-primary)] hover:bg-[var(--color-bg-surface-hover)]"
+
+                <h2 className="mt-4 text-[1.25rem] font-semibold leading-[1.25] tracking-[-0.02em] text-[var(--color-text-heading)]">
+                  {displayName}
+                </h2>
+                <p className="mt-1 text-[0.875rem] font-semibold text-[var(--color-accent-muted)]">
+                  {scheme.benefitSummary}
+                </p>
+                <p className="mt-2 text-[0.875rem] leading-[1.55] text-[var(--color-text-secondary)]">
+                  {scheme.department}
+                </p>
+
+                {/* Rule Citations from Pure Engine */}
+                <div className="mt-6">
+                  <h3 className="text-[0.75rem] font-semibold uppercase tracking-[0.05em] text-[var(--color-text-secondary)]">
+                    Rule check ({evalResult.passed.length}/{totalRules} passed)
+                  </h3>
+                  <ul className="mt-2.5 space-y-2">
+                    {allTrace.map(({ item, state }) => (
+                      <li
+                        key={item.predicate.id}
+                        className="flex items-start gap-2.5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-canvas)]/60 p-3 text-[0.8125rem]"
+                      >
+                        {state === "pass" ? (
+                          <CheckCircle2
+                            className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-badge-eligible-text)]"
+                            aria-hidden="true"
+                          />
+                        ) : state === "unknown" ? (
+                          <CircleHelp
+                            className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-badge-warn-text)]"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <XCircle
+                            className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-badge-muted-text)]"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="min-w-0">
+                          <span className="block font-medium text-[var(--color-text-heading)]">
+                            {item.predicate.citation.summary}
+                          </span>
+                          <span className="mt-0.5 block text-[0.75rem] text-[var(--color-text-secondary)]">
+                            {item.predicate.citation.clauseId} ·{" "}
+                            {item.predicate.citation.sourceTitle} · Verified{" "}
+                            {item.predicate.citation.verifiedDate}
+                          </span>
+                          {item.predicate.fixHint && state === "fail" && (
+                            <span className="mt-1 block text-[0.75rem] text-[var(--color-text-primary)]">
+                              {item.predicate.fixHint}
+                            </span>
+                          )}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* Ordered Documents from DAG Planner */}
+                <div className="mt-6">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h3 className="text-[0.75rem] font-semibold uppercase tracking-[0.05em] text-[var(--color-text-secondary)]">
+                      Ordered documents
+                    </h3>
+                    {selectedPlan && (
+                      <span className="text-[0.6875rem] font-medium tabular-nums text-[var(--color-text-secondary)]">
+                        {selectedPlan.criticalPathDays}d critical path ·{" "}
+                        {selectedPlan.tripSummary.online} online,{" "}
+                        {selectedPlan.tripSummary.visits} visit(s)
+                      </span>
+                    )}
+                  </div>
+                  <ol className="mt-2.5 space-y-2">
+                    {(selectedPlan?.steps ?? []).map((step, idx) => (
+                      <li
+                        key={step.docId}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-[var(--color-border-subtle)] px-3 py-2.5 text-[0.8125rem]"
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--color-bg-auth-pill)] text-[0.6875rem] font-semibold tabular-nums text-[var(--color-text-heading)]">
+                            {step.isStepZero ? "0" : idx + 1}
+                          </span>
+                          <span className="truncate font-medium text-[var(--color-text-heading)]">
+                            {step.name}
+                          </span>
+                        </span>
+                        <span className="shrink-0 rounded-full bg-[var(--color-bg-auth-pill)] px-2 py-0.5 text-[0.6875rem] font-medium text-[var(--color-text-secondary)]">
+                          {step.status === "completed"
+                            ? "Ready"
+                            : mapApplicationMode(step.mode)}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              </div>
+
+              <div className="mt-6 border-t border-[var(--color-border-subtle)] pt-4">
+                <p className="mb-3 text-[0.75rem] text-[var(--color-text-secondary)]">
+                  Registry v{scheme.version} · Checked {scheme.lastVerifiedDate} ·{" "}
+                  {totalRules} rules
+                  {unverifiedCount > 0
+                    ? ` (${unverifiedCount} clause ref pending PDF review)`
+                    : ""}
+                </p>
+                <a
+                  href={scheme.officialPortalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="schemio-btn schemio-btn-primary flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--color-accent-solid)] text-[0.875rem] font-medium text-[var(--color-text-on-accent)] no-underline"
                 >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              </div>
-
-              <h2 className="mt-4 text-[1.25rem] font-semibold leading-[1.25] tracking-[-0.02em] text-[var(--color-text-heading)]">
-                {selectedScheme.name}
-              </h2>
-              <p className="mt-1 text-[0.875rem] font-semibold text-[var(--color-accent-muted)]">
-                {selectedScheme.benefit}
-              </p>
-              <p className="mt-3 text-[0.875rem] leading-[1.55] text-[var(--color-text-secondary)]">
-                {selectedScheme.description}
-              </p>
-
-              {/* Rule Citations */}
-              <div className="mt-6">
-                <h3 className="text-[0.75rem] font-semibold uppercase tracking-[0.05em] text-[var(--color-text-secondary)]">
-                  Rule check ({selectedEval.passed}/{selectedEval.total} passed)
-                </h3>
-                <ul className="mt-2.5 space-y-2">
-                  {selectedEval.trace.map((item) => (
-                    <li
-                      key={item.label}
-                      className="flex items-start gap-2.5 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-canvas)]/60 p-3 text-[0.8125rem]"
-                    >
-                      {item.result === "pass" ? (
-                        <CheckCircle2
-                          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-badge-eligible-text)]"
-                          aria-hidden="true"
-                        />
-                      ) : item.result === "unknown" ? (
-                        <CircleHelp
-                          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-badge-warn-text)]"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <XCircle
-                          className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-badge-muted-text)]"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span className="min-w-0">
-                        <span className="block font-medium text-[var(--color-text-heading)]">
-                          {item.label}
-                        </span>
-                        <span className="mt-0.5 block text-[0.75rem] text-[var(--color-text-secondary)]">
-                          {item.citation}
-                        </span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* Ordered Documents */}
-              <div className="mt-6">
-                <h3 className="text-[0.75rem] font-semibold uppercase tracking-[0.05em] text-[var(--color-text-secondary)]">
-                  Ordered documents
-                </h3>
-                <ol className="mt-2.5 space-y-2">
-                  {selectedScheme.documents.map((doc, idx) => (
-                    <li
-                      key={doc.name}
-                      className="flex items-center justify-between gap-2 rounded-xl border border-[var(--color-border-subtle)] px-3 py-2.5 text-[0.8125rem]"
-                    >
-                      <span className="flex min-w-0 items-center gap-2">
-                        <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--color-bg-auth-pill)] text-[0.6875rem] font-semibold tabular-nums text-[var(--color-text-heading)]">
-                          {doc.stepZero ? "0" : idx}
-                        </span>
-                        <span className="truncate font-medium text-[var(--color-text-heading)]">
-                          {doc.name}
-                        </span>
-                      </span>
-                      <span className="shrink-0 rounded-full bg-[var(--color-bg-auth-pill)] px-2 py-0.5 text-[0.6875rem] font-medium text-[var(--color-text-secondary)]">
-                        {doc.mode}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
+                  <span>Open {getHostnameLabel(scheme.officialPortalUrl)}</span>
+                  <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+                </a>
               </div>
             </div>
-
-            <div className="mt-6 border-t border-[var(--color-border-subtle)] pt-4">
-              {(() => {
-                const meta = registryMeta[selectedScheme.slug];
-                if (!meta) {
-                  return (
-                    <p className="mb-3 text-[0.75rem] text-[var(--color-text-secondary)]">
-                      Verified {selectedScheme.lastVerified} · Official portal
-                    </p>
-                  );
-                }
-                return (
-                  <p className="mb-3 text-[0.75rem] text-[var(--color-text-secondary)]">
-                    Registry v{meta.version} · Checked {meta.lastVerifiedDate} ·{" "}
-                    {meta.predicateCount} rules
-                    {meta.unverifiedCitationCount > 0
-                      ? ` (${meta.unverifiedCitationCount} clause ref pending PDF review)`
-                      : ""}
-                  </p>
-                );
-              })()}
-              <a
-                href={selectedScheme.officialUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="schemio-btn schemio-btn-primary flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--color-accent-solid)] text-[0.875rem] font-medium text-[var(--color-text-on-accent)] no-underline"
-              >
-                <span>Open {selectedScheme.portalLabel}</span>
-                <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-              </a>
-            </div>
-          </div>
-        )}
+          );
+        })()}
       </dialog>
 
       {/* Quick Profile Edit Drawer */}
