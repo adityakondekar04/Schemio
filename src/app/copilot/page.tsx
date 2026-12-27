@@ -499,7 +499,11 @@ export default function CopilotPage() {
               lang={lang}
               messages={copilot.messages}
               facts={copilot.facts}
+              schemes={copilot.schemes}
               catalog={copilot.schemeCatalog}
+              workflow={copilot.workflow}
+              checklist={copilot.checklist}
+              selectedSchemeGuide={copilot.selectedSchemeGuide}
               nextQuestion={copilot.nextQuestion}
               starterChips={copilot.starterChips}
               status={copilot.status}
@@ -508,6 +512,12 @@ export default function CopilotPage() {
               onStopTurn={copilot.stopTurn}
               onAnswerChip={copilot.answerChip}
               onSkipFact={copilot.skipFact}
+              onSelectScheme={copilot.selectScheme}
+              onToggleDocumentAvailability={copilot.toggleDocumentAvailability}
+              onVerifyDocumentFile={copilot.verifyDocumentFile}
+              onProceedToApplication={copilot.proceedToApplication}
+              onToggleApplicationStep={copilot.toggleApplicationStep}
+              onSaveApplicationReference={copilot.saveApplicationReference}
               onRetry={copilot.retry}
               onInspectScheme={handleInspectScheme}
               onAnnounce={setAnnouncement}

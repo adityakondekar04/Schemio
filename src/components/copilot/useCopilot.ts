@@ -1,6 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  createEmptyWorkflowState,
+  type CopilotWorkflowState,
+  type DocumentAvailability,
+  type SchemeChecklistSummary,
+} from "@/lib/chat/workflow";
 import type { PivotRecommendation, SchemeEvaluation } from "@/lib/engine";
 import { formatFactValue, getFactLabel, t, type Lang } from "@/lib/i18n";
 import { fetchActiveSchemes } from "@/lib/schemes/client";
@@ -9,6 +15,7 @@ import type {
   FactProvenanceMap,
   UserProfileFacts,
 } from "@/lib/types/facts";
+import type { SchemeGuide } from "@/lib/types/guides";
 import type { SchemeRuleDocument } from "@/lib/types/rules";
 import {
   COPILOT_CAREGIVER_KEY,
@@ -36,7 +43,9 @@ type FailedAction =
   | { type: "skip"; fact: FactKey }
   | { type: "edit"; fact: FactKey; value: unknown }
   | { type: "remove"; fact: FactKey }
-  | { type: "preferences"; language?: Lang; caregiverMode?: boolean };
+  | { type: "preferences"; language?: Lang; caregiverMode?: boolean }
+  | { type: "selectScheme"; slug: string | null }
+  | { type: "docUpdate"; docId: string; availability: DocumentAvailability };
 
 function readInitialLanguage(): Lang {
   try {
@@ -112,6 +121,9 @@ export interface UseCopilotResult {
   starterChips: CopilotStarterChip[];
   nextQuestion: CopilotNextQuestion | null;
   readyForReview: boolean;
+  workflow: CopilotWorkflowState;
+  checklist: SchemeChecklistSummary | null;
+  selectedSchemeGuide: SchemeGuide | null;
   status: CopilotStatus;
   error: string | null;
   unseenResultChanges: number;
@@ -128,6 +140,27 @@ export interface UseCopilotResult {
   skipFact: (fact: FactKey) => Promise<void>;
   editFact: (fact: FactKey, value: unknown) => Promise<void>;
   removeFact: (fact: FactKey) => Promise<void>;
+  selectScheme: (slug: string | null) => Promise<void>;
+  toggleDocumentAvailability: (
+    docId: string,
+    availability: DocumentAvailability
+  ) => Promise<void>;
+  verifyDocumentFile: (
+    docId: string,
+    file: File,
+    consent: boolean
+  ) => Promise<void>;
+  proceedToApplication: () => Promise<void>;
+  toggleApplicationStep: (
+    schemeSlug: string,
+    stepIndex: number,
+    completed: boolean
+  ) => Promise<void>;
+  saveApplicationReference: (
+    schemeSlug: string,
+    referenceNumber: string,
+    confirmed: boolean
+  ) => Promise<void>;
   setLanguage: (nextLang: Lang) => Promise<void>;
   setCaregiverMode: (enabled: boolean) => Promise<void>;
   retry: () => Promise<void>;
@@ -152,6 +185,14 @@ export function useCopilot(): UseCopilotResult {
     null
   );
   const [readyForReview, setReadyForReview] = useState(false);
+  const [workflow, setWorkflow] = useState<CopilotWorkflowState>(() =>
+    createEmptyWorkflowState()
+  );
+  const [checklist, setChecklist] = useState<SchemeChecklistSummary | null>(
+    null
+  );
+  const [selectedSchemeGuide, setSelectedSchemeGuide] =
+    useState<SchemeGuide | null>(null);
   const [status, setStatus] = useState<CopilotStatus>("booting");
   const [error, setError] = useState<string | null>(null);
   const [unseenResultChanges, setUnseenResultChanges] = useState(0);
@@ -261,6 +302,9 @@ export function useCopilot(): UseCopilotResult {
         setPivots(snap?.pivots ?? []);
         setNextQuestion(snap?.nextQuestion ?? null);
         setReadyForReview(Boolean(snap?.readyForReview));
+        setWorkflow(data.workflow ?? snap?.workflow ?? createEmptyWorkflowState());
+        setChecklist(data.checklist ?? null);
+        setSelectedSchemeGuide(data.selectedSchemeGuide ?? null);
         setUnseenResultChanges(0);
         setMessages([]);
         setStatus("idle");
@@ -325,6 +369,9 @@ export function useCopilot(): UseCopilotResult {
         if (snapshot?.readyForReview !== undefined) {
           setReadyForReview(snapshot.readyForReview);
         }
+        setWorkflow(data.workflow ?? snapshot?.workflow ?? createEmptyWorkflowState());
+        setChecklist(data.checklist ?? null);
+        setSelectedSchemeGuide(data.selectedSchemeGuide ?? null);
 
         const restoredMessages: CopilotMessage[] = (data.messages ?? []).map(
           (m, idx) => ({
@@ -335,6 +382,7 @@ export function useCopilot(): UseCopilotResult {
                 ? formatRestoredMessageContent(data.language, m.content)
                 : m.content,
             timestamp: m.timestamp,
+            ...(m.uiActions ? { uiActions: m.uiActions } : {}),
           })
         );
         setMessages(restoredMessages);
@@ -386,6 +434,9 @@ export function useCopilot(): UseCopilotResult {
         setPivots(snapshot?.pivots ?? []);
         setNextQuestion(snapshot?.nextQuestion ?? null);
         setReadyForReview(Boolean(snapshot?.readyForReview));
+        setWorkflow(data.workflow ?? snapshot?.workflow ?? createEmptyWorkflowState());
+        setChecklist(data.checklist ?? null);
+        setSelectedSchemeGuide(data.selectedSchemeGuide ?? null);
 
         const restoredMessages: CopilotMessage[] = (data.messages ?? []).map(
           (m, idx) => ({
@@ -396,6 +447,7 @@ export function useCopilot(): UseCopilotResult {
                 ? formatRestoredMessageContent(data.language, m.content)
                 : m.content,
             timestamp: m.timestamp,
+            ...(m.uiActions ? { uiActions: m.uiActions } : {}),
           })
         );
         setMessages(restoredMessages);
@@ -600,6 +652,9 @@ export function useCopilot(): UseCopilotResult {
         setPivots(data.pivots);
         setNextQuestion(data.nextQuestion ?? null);
         setReadyForReview(data.readyForReview);
+        if (data.workflow) setWorkflow(data.workflow);
+        setChecklist(data.checklist ?? null);
+        setSelectedSchemeGuide(data.selectedSchemeGuide ?? null);
 
         const applied = data.appliedFacts ?? data.extractedFacts;
         const factCount = Object.keys(applied).filter(
@@ -637,6 +692,9 @@ export function useCopilot(): UseCopilotResult {
               ...(needsConfirmation.length > 0 ? { needsConfirmation } : {}),
               ...(data.extractionFailed ? { extractionFailed: true } : {}),
             },
+            ...(data.uiActions && data.uiActions.length > 0
+              ? { uiActions: data.uiActions }
+              : {}),
             replyMode: data.replyMode,
           },
         ]);
@@ -765,6 +823,11 @@ export function useCopilot(): UseCopilotResult {
         setPivots(data.pivots);
         setNextQuestion(data.nextQuestion ?? null);
         setReadyForReview(data.readyForReview);
+        if (data.workflow) setWorkflow(data.workflow);
+        if (data.checklist !== undefined) setChecklist(data.checklist ?? null);
+        if (data.selectedSchemeGuide !== undefined) {
+          setSelectedSchemeGuide(data.selectedSchemeGuide ?? null);
+        }
 
         setMessages((prev) => {
           const next = options.optimisticMessageId
@@ -792,6 +855,9 @@ export function useCopilot(): UseCopilotResult {
               timestamp: new Date().toISOString(),
               ...(trace ? { trace } : {}),
               ...(eligibleSlugs.length > 0 ? { eligibleSlugs } : {}),
+              ...(data.uiActions && data.uiActions.length > 0
+                ? { uiActions: data.uiActions }
+                : {}),
               replyMode: data.replyMode,
             });
           }
@@ -989,6 +1055,171 @@ export function useCopilot(): UseCopilotResult {
     [executeTurn]
   );
 
+  const selectScheme = useCallback(
+    async (slug: string | null) => {
+      if (!sessionIdRef.current) return;
+      if (slug) {
+        const doc = schemeCatalog.find((s) => s.slug === slug);
+        const msgId = nextId("user");
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: msgId,
+            role: "user",
+            content: doc
+              ? `Prepare documents for ${doc.name}`
+              : `Select scheme ${slug}`,
+            timestamp: new Date().toISOString(),
+          },
+        ]);
+        await executeTurn(
+          { selectSchemeSlug: slug, workflowPhase: "document_collection" },
+          {
+            failedAction: { type: "selectScheme", slug },
+            optimisticMessageId: msgId,
+            appendAssistantReply: true,
+          }
+        );
+      } else {
+        await executeTurn(
+          { selectSchemeSlug: null, workflowPhase: "discovery" },
+          {
+            failedAction: { type: "selectScheme", slug: null },
+            appendAssistantReply: false,
+          }
+        );
+      }
+    },
+    [executeTurn, schemeCatalog]
+  );
+
+  const toggleDocumentAvailability = useCallback(
+    async (docId: string, availability: DocumentAvailability) => {
+      if (!sessionIdRef.current) return;
+      await executeTurn(
+        { documentUpdates: [{ docId, availability }] },
+        {
+          failedAction: { type: "docUpdate", docId, availability },
+          appendAssistantReply: true,
+        }
+      );
+    },
+    [executeTurn]
+  );
+
+  const verifyDocumentFile = useCallback(
+    async (docId: string, file: File, consent: boolean) => {
+      const currentSessionId = sessionIdRef.current;
+      if (!currentSessionId) {
+        throw new Error("Session is not ready yet.");
+      }
+      const form = new FormData();
+      form.append("sessionId", currentSessionId);
+      form.append("docId", docId);
+      form.append("consent", consent ? "true" : "false");
+      form.append("file", file);
+
+      const res = await fetch("/api/chat/document/verify", {
+        method: "POST",
+        body: form,
+      });
+      const json = (await res.json().catch(() => null)) as
+        | {
+            ok: true;
+            data: {
+              docId: string;
+              docName: string;
+              verification: string;
+              verificationNote: string;
+              workflow: CopilotWorkflowState;
+              checklist?: SchemeChecklistSummary;
+            };
+          }
+        | { ok: false; error?: { message?: string } }
+        | null;
+
+      if (!res.ok || !json || !json.ok) {
+        throw new Error(
+          (json && !json.ok ? json.error?.message : undefined) ??
+            "Could not verify document."
+        );
+      }
+
+      setWorkflow(json.data.workflow);
+      if (json.data.checklist) {
+        setChecklist(json.data.checklist);
+      }
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: nextId("assistant"),
+          role: "assistant",
+          content:
+            json.data.verification === "verified"
+              ? `${json.data.docName} passed format verification: ${json.data.verificationNote}`
+              : `${json.data.docName} could not be verified: ${json.data.verificationNote}`,
+          timestamp: new Date().toISOString(),
+        },
+      ]);
+    },
+    []
+  );
+
+  const proceedToApplication = useCallback(async () => {
+    if (!sessionIdRef.current || !workflow.selectedSchemeSlug) return;
+    await executeTurn(
+      {
+        selectSchemeSlug: workflow.selectedSchemeSlug,
+        workflowPhase: "application_guidance",
+      },
+      {
+        failedAction: {
+          type: "selectScheme",
+          slug: workflow.selectedSchemeSlug,
+        },
+        appendAssistantReply: true,
+      }
+    );
+  }, [executeTurn, workflow.selectedSchemeSlug]);
+
+  const toggleApplicationStep = useCallback(
+    async (schemeSlug: string, stepIndex: number, completed: boolean) => {
+      if (!sessionIdRef.current) return;
+      await executeTurn(
+        { applicationStepUpdate: { schemeSlug, stepIndex, completed } },
+        {
+          failedAction: { type: "selectScheme", slug: schemeSlug },
+          appendAssistantReply: false,
+        }
+      );
+    },
+    [executeTurn]
+  );
+
+  const saveApplicationReference = useCallback(
+    async (
+      schemeSlug: string,
+      referenceNumber: string,
+      confirmed: boolean
+    ) => {
+      if (!sessionIdRef.current) return;
+      await executeTurn(
+        {
+          applicationReference: {
+            schemeSlug,
+            referenceNumber,
+            confirmed,
+          },
+        },
+        {
+          failedAction: { type: "selectScheme", slug: schemeSlug },
+          appendAssistantReply: false,
+        }
+      );
+    },
+    [executeTurn]
+  );
+
   const setLanguage = useCallback(
     async (nextLang: Lang) => {
       setLanguageState(nextLang);
@@ -1108,6 +1339,9 @@ export function useCopilot(): UseCopilotResult {
     starterChips,
     nextQuestion,
     readyForReview,
+    workflow,
+    checklist,
+    selectedSchemeGuide,
     status,
     error,
     unseenResultChanges,
@@ -1124,6 +1358,12 @@ export function useCopilot(): UseCopilotResult {
     skipFact,
     editFact,
     removeFact,
+    selectScheme,
+    toggleDocumentAvailability,
+    verifyDocumentFile,
+    proceedToApplication,
+    toggleApplicationStep,
+    saveApplicationReference,
     setLanguage,
     setCaregiverMode,
     retry,
