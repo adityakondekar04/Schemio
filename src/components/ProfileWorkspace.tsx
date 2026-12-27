@@ -187,6 +187,7 @@ const EXCLUSION_FIELDS: {
 ];
 
 const NULLABLE_KEYS: (keyof DashboardProfile)[] = [
+  "phone",
   "age",
   "gender",
   "state",
@@ -246,6 +247,7 @@ function normalizeServerProfile(
       typeof p.name === "string" && p.name.trim()
         ? p.name.trim()
         : userName?.trim() || DEFAULT_PROFILE.name,
+    phone: asStr<string>(p.phone),
     language,
     role,
     age: asNum(p.age),
@@ -629,6 +631,15 @@ export function ProfileWorkspace() {
       );
       setSavedProfile(synced);
       setDraft(synced);
+      setAccount((prev) =>
+        prev
+          ? {
+              ...prev,
+              phoneE164: synced.phone ?? null,
+              needsPhone: !synced.phone,
+            }
+          : prev
+      );
 
       try {
         window.localStorage.setItem("schemio-lang", synced.language);
@@ -829,11 +840,36 @@ export function ProfileWorkspace() {
               </div>
             </div>
 
+            {/* Missing Mobile Number Prompt (for initial & Google OAuth users) */}
+            {!draft.phone && !account?.phoneE164 && (
+              <div
+                role="region"
+                aria-label="Mobile number needed"
+                className="mb-8 flex flex-col gap-3 rounded-2xl border border-[var(--color-badge-warn-text)]/35 bg-[var(--color-badge-warn-bg)] px-4 py-3.5 text-[0.875rem] text-[var(--color-badge-warn-text)] sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="space-y-0.5">
+                  <p className="font-semibold">
+                    Add your mobile number to complete your profile
+                  </p>
+                  <p className="text-[0.8125rem] opacity-90">
+                    Your account does not have a mobile number yet. Add it below
+                    to receive verified SMS &amp; scheme alerts.
+                  </p>
+                </div>
+                <a
+                  href="#profile-phone"
+                  className="schemio-btn inline-flex min-h-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-accent-solid)] px-4 text-[0.8125rem] font-semibold text-[var(--color-text-on-accent)] no-underline"
+                >
+                  Add mobile number
+                </a>
+              </div>
+            )}
+
             {/* 1. Account & Preferences */}
             <SettingsSection
               id="section-account"
               title="Account"
-              description="Your display name and default language across Co-Pilot and voice."
+              description="Your display name, mobile number for SMS alerts, and default language."
             >
               <div className="max-w-[420px] space-y-1.5">
                 <label
@@ -851,6 +887,39 @@ export function ProfileWorkspace() {
                   placeholder="Your name"
                   className="h-10 w-full rounded-lg border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-3 text-[0.9375rem] text-[var(--color-text-heading)] placeholder:text-[var(--color-text-placeholder)] focus:border-[var(--color-accent-solid)] focus:outline-none"
                 />
+              </div>
+
+              <div className="max-w-[420px] space-y-1.5">
+                <div className="flex items-baseline justify-between gap-2">
+                  <label
+                    htmlFor="profile-phone"
+                    className="block text-[0.8125rem] font-medium text-[var(--color-text-heading)]"
+                  >
+                    Mobile number
+                  </label>
+                  {!draft.phone && (
+                    <span className="text-[0.75rem] font-medium text-[var(--color-badge-warn-text)]">
+                      Recommended for SMS alerts
+                    </span>
+                  )}
+                </div>
+                <input
+                  id="profile-phone"
+                  name="phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  value={draft.phone ?? ""}
+                  onChange={(e) =>
+                    setField("phone", e.target.value || undefined)
+                  }
+                  placeholder="+91 98765 43210"
+                  className="h-10 w-full rounded-lg border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-3 text-[0.9375rem] tabular-nums text-[var(--color-text-heading)] placeholder:text-[var(--color-text-placeholder)] focus:border-[var(--color-accent-solid)] focus:outline-none"
+                />
+                <p className="text-[0.75rem] text-[var(--color-text-secondary)]">
+                  Saved in E.164 format (e.g. +91 98765 43210) and pre-filled on
+                  the alerts page.
+                </p>
               </div>
 
               <div className="space-y-1.5">

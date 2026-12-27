@@ -28,10 +28,10 @@ export async function POST(req: Request) {
   const parsed = await parseBody(req, SignUpSchema);
   if (!parsed.ok) return parsed.response;
 
-  const { name, email, password } = parsed.data;
+  const { name, email, phone, password } = parsed.data;
   const passwordHash = await hashPassword(password);
 
-  let user: { id: string; email: string; name: string };
+  let user: { id: string; email: string; name: string; phoneE164: string | null };
   try {
     // Atomic user + initial profile insert without TOCTOU pre-check race;
     // concurrent duplicate sign-ups are serialized by the UNIQUE(email) index.
@@ -40,19 +40,24 @@ export async function POST(req: Request) {
         data: {
           name,
           email,
+          phoneE164: phone,
           passwordHash,
         },
         select: {
           id: true,
           email: true,
           name: true,
+          phoneE164: true,
         },
       });
 
       await tx.userProfile.create({
         data: {
           userId: created.id,
-          profileJson: { name: created.name } as Prisma.InputJsonValue,
+          profileJson: {
+            name: created.name,
+            phone,
+          } as Prisma.InputJsonValue,
           preferencesJson: {
             language: "en",
             role: "self",

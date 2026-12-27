@@ -16,6 +16,7 @@ model User {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email        String   @unique
   name         String
+  phoneE164    String?  @map("phone_e164")
   passwordHash String?  @map("password_hash")
   googleSub    String?  @unique @map("google_sub")
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -25,6 +26,7 @@ model User {
   copilotSessions Session[]
   verifiedPlans  VerifiedPlan[]
 
+  @@index([phoneE164], map: "users_phone_e164_idx")
   @@map("users")
 }
 
@@ -139,6 +141,8 @@ model AlertSubscription {
   phoneE164         String    @unique @map("phone_e164")
   preferredLanguage String    @default("en") @map("preferred_language")
   caregiverMode     Boolean   @default(false) @map("caregiver_mode")
+  whatsappEnabled   Boolean   @default(true) @map("whatsapp_enabled")
+  smsEnabled        Boolean   @default(false) @map("sms_enabled")
   verifiedFactsJson Json      @default("{}") @map("verified_facts_json") @db.JsonB
   verifiedPlanId    String?   @map("verified_plan_id") @db.Uuid
   consentGivenAt    DateTime  @default(now()) @map("consent_given_at") @db.Timestamptz(6)
@@ -158,6 +162,7 @@ model WhatsappNotification {
   subscriptionId    String    @map("subscription_id") @db.Uuid
   schemeId          String    @map("scheme_id") @db.Uuid
   schemeVersion     Int       @map("scheme_version")
+  channel           String    @default("whatsapp")
   status            String    @default("pending")
   provider          String
   providerMessageId String?   @map("provider_message_id")
@@ -171,7 +176,7 @@ model WhatsappNotification {
   subscription AlertSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
   scheme       Scheme            @relation(fields: [schemeId], references: [id], onDelete: Cascade)
 
-  @@unique([subscriptionId, schemeId, schemeVersion], map: "whatsapp_notifications_sub_scheme_ver_key")
+  @@unique([subscriptionId, schemeId, schemeVersion, channel], map: "whatsapp_notifications_sub_scheme_ver_channel_key")
   @@index([providerMessageId], map: "whatsapp_notifications_provider_msg_id_idx")
   @@index([status, createdAt(sort: Desc)], map: "whatsapp_notifications_status_created_at_idx")
   @@map("whatsapp_notifications")

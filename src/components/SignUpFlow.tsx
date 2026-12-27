@@ -30,6 +30,7 @@ import {
   toggleThemeWithTransition,
   type ThemePreference,
 } from "@/lib/theme";
+import { normalizeE164 } from "@/lib/whatsapp/phone";
 import { PersonalizedSelect, type SelectOption } from "./PersonalizedSelect";
 import { SchemioLogo } from "./SchemioLogo";
 
@@ -60,6 +61,7 @@ type DisabilityTier = "40" | "80" | "";
 interface FieldErrors {
   name?: string;
   email?: string;
+  phone?: string;
   password?: string;
   age?: string;
 }
@@ -67,6 +69,7 @@ interface FieldErrors {
 interface TouchedFields {
   name?: boolean;
   email?: boolean;
+  phone?: boolean;
   password?: boolean;
 }
 
@@ -215,6 +218,7 @@ export function SignUpFlow() {
   // Step 1: Account
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [usedGooglePreview, setUsedGooglePreview] = useState(false);
@@ -252,6 +256,7 @@ export function SignUpFlow() {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const ageRef = useRef<HTMLInputElement>(null);
 
@@ -393,6 +398,14 @@ export function SignUpFlow() {
       if (!EMAIL_RE.test(trimmed)) return "Enter a valid email address.";
       return undefined;
     }
+    if (field === "phone") {
+      const trimmed = val.trim();
+      if (!trimmed) return "Enter your mobile number.";
+      if (!normalizeE164(trimmed)) {
+        return "Enter a valid mobile number (e.g. +91 98765 43210).";
+      }
+      return undefined;
+    }
     if (field === "password") {
       if (!val) return "Create a password.";
       if (val.length < 8) return "Use at least 8 characters.";
@@ -429,10 +442,11 @@ export function SignUpFlow() {
     const nextErrors: FieldErrors = {
       name: validateField("name", name),
       email: validateField("email", email),
+      phone: validateField("phone", phone),
       password: validateField("password", password),
     };
     setErrors(nextErrors);
-    setTouched({ name: true, email: true, password: true });
+    setTouched({ name: true, email: true, phone: true, password: true });
 
     if (nextErrors.name) {
       nameRef.current?.focus();
@@ -442,6 +456,11 @@ export function SignUpFlow() {
     if (nextErrors.email) {
       emailRef.current?.focus();
       setAnnouncement("Please enter a valid email address.");
+      return;
+    }
+    if (nextErrors.phone) {
+      phoneRef.current?.focus();
+      setAnnouncement("Please enter a valid mobile number.");
       return;
     }
     if (nextErrors.password) {
@@ -458,6 +477,7 @@ export function SignUpFlow() {
         body: JSON.stringify({
           name: name.trim(),
           email: email.trim().toLowerCase(),
+          phone: phone.trim(),
           password,
         }),
       });
@@ -794,6 +814,55 @@ export function SignUpFlow() {
                   >
                     <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>{errors.email}</span>
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <div className="mb-1.5 flex items-baseline justify-between gap-2">
+                  <label
+                    htmlFor="signup-phone"
+                    className="text-[0.8125rem] font-semibold text-[var(--color-text-heading)]"
+                  >
+                    Mobile number
+                  </label>
+                  <span className="text-[0.75rem] text-[var(--color-text-secondary)]">
+                    Required
+                  </span>
+                </div>
+                <input
+                  ref={phoneRef}
+                  id="signup-phone"
+                  name="phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  enterKeyHint="next"
+                  required
+                  value={phone}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setPhone(v);
+                    setTouched((prev) => ({ ...prev, phone: true }));
+                    if (errors.phone && !validateField("phone", v)) {
+                      setErrors((prev) => ({ ...prev, phone: undefined }));
+                    }
+                  }}
+                  onBlur={() => handleBlur("phone", phone)}
+                  aria-invalid={errors.phone ? "true" : "false"}
+                  aria-describedby={errors.phone ? "signup-phone-err" : undefined}
+                  placeholder="+91 98765 43210"
+                  className={`auth-input h-[46px] w-full rounded-full px-4 text-[1rem] tabular-nums ${
+                    errors.phone ? "auth-input-invalid" : ""
+                  }`}
+                />
+                {errors.phone && (
+                  <p
+                    id="signup-phone-err"
+                    className="mt-1 flex items-center gap-1.5 px-2 text-[0.75rem] font-medium text-[var(--color-text-error)]"
+                  >
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{errors.phone}</span>
                   </p>
                 )}
               </div>

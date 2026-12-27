@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeE164 } from "@/lib/whatsapp/phone";
 import { getUtf8ByteLength, MAX_PASSWORD_BYTES, MIN_PASSWORD_LENGTH } from "./password";
 
 export const PreferredLangSchema = z.enum(["en", "hi", "mr"]);
@@ -52,6 +53,15 @@ export const SignUpSchema = z.object({
     .toLowerCase()
     .email("Enter a valid email address.")
     .max(254, "Email address is too long."),
+  phone: z
+    .string()
+    .trim()
+    .min(1, "Enter your mobile number.")
+    .transform((val) => normalizeE164(val))
+    .refine(
+      (val): val is string => val !== null,
+      "Enter a valid mobile number (e.g. +91 98765 43210)."
+    ),
   password: z
     .string()
     .min(MIN_PASSWORD_LENGTH, `Use at least ${MIN_PASSWORD_LENGTH} characters.`)
@@ -74,6 +84,26 @@ export const SignInSchema = z.object({
 export const ProfilePatchSchema = z.object({
   // Account & Preferences
   name: z.string().trim().min(1).max(100).optional(),
+  phone: z
+    .union([
+      z.null(),
+      z
+        .string()
+        .trim()
+        .transform((val, ctx) => {
+          if (val === "") return null;
+          const normalized = normalizeE164(val);
+          if (!normalized) {
+            ctx.addIssue({
+              code: "custom",
+              message: "Enter a valid mobile number (e.g. +91 98765 43210).",
+            });
+            return z.NEVER;
+          }
+          return normalized;
+        }),
+    ])
+    .optional(),
   language: PreferredLangSchema.optional(),
   role: AccountRoleSchema.optional(),
 
@@ -149,6 +179,7 @@ export function mergeProfilePatch(
 
   const profileKeys = [
     "name",
+    "phone",
     "language",
     "role",
     "age",

@@ -7,6 +7,8 @@ import {
 } from "@/lib/plan/service";
 import { prisma } from "@/lib/prisma";
 import { getDocumentDag } from "@/lib/schemes/repository";
+import { getSmsProvider, type SmsProvider } from "@/lib/sms/provider";
+import { formatSmsAlert } from "@/lib/sms/templates";
 import type { SchemeRuleDocument } from "@/lib/types/rules";
 import { maskPhoneE164 } from "./phone";
 import { getProvider, type WhatsAppProvider } from "./provider";
@@ -25,10 +27,13 @@ export interface MatchableSchemeRecord {
   doc: SchemeRuleDocument;
 }
 
+export type AlertChannel = "whatsapp" | "sms";
+
 export interface MatchNotificationSummary {
   subscriptionId: string;
   maskedPhone: string;
   language: AlertLanguage;
+  channel: AlertChannel;
   status: "sent" | "simulated" | "failed" | "skipped" | "dry_run";
   providerMessageId?: string | null;
   notificationId?: string | null;
@@ -54,12 +59,15 @@ export interface ActiveSubscriptionRow {
   phoneE164: string;
   preferredLanguage: string;
   caregiverMode: boolean;
+  whatsappEnabled?: boolean;
+  smsEnabled?: boolean;
   verifiedFactsJson: unknown;
 }
 
 export interface MatcherDeps {
   client?: PrismaClient;
   provider?: WhatsAppProvider;
+  smsProvider?: SmsProvider;
   appOrigin?: string;
   now?: Date;
   concurrency?: number;
@@ -69,6 +77,7 @@ export interface MatcherDeps {
     subscriptionId: string;
     schemeId: string;
     schemeVersion: number;
+    channel: AlertChannel;
     providerName: string;
     matchedProofJson: unknown;
     messagePreview: string;
@@ -130,12 +139,12 @@ function resolveBaseUrl(override?: string): string {
   return "http://localhost:3000";
 }
 
-function sanitizeErrorMessage(err: unknown): string {
+function sanitizeErrorMessage(err: unknown, channel: AlertChannel = "whatsapp"): string {
   if (err && typeof err === "object" && "code" in err) {
     const code = String((err as { code?: unknown }).code).replace(/[^\w-]/g, "");
     if (code) return `Provider error (${code})`;
   }
-  return "WhatsApp delivery failed.";
+  return channel === "sms" ? "SMS delivery failed." : "WhatsApp delivery failed.";
 }
 
 function getLocalizedName(doc: SchemeRuleDocument, lang: AlertLanguage): string {
@@ -164,6 +173,7 @@ export async function matchAndNotify(
 ): Promise<MatchAndNotifyResult> {
   const client = deps.client ?? prisma;
   const provider = deps.provider ?? getProvider();
+  const smsProvider = deps.smsProvider ?? getSmsProvider();
   const appOrigin = resolveBaseUrl(deps.appOrigin);
   const now = deps.now ?? new Date();
   const dryRun = deps.dryRun ?? false;
@@ -171,9 +181,18 @@ export async function matchAndNotify(
   const demo = isDemoScheme(scheme.doc);
   const docs = getDocumentDag();
 
-  const statusCallbackUrl =
-    provider.name === "twilio"
+  const isPublicHttpsCallback =
+    appOrigin.startsWith("https://") &&
+    !appOrigin.includes("localhost") &&
+    !appOrigin.includes("127.0.0.1");
+
+  const whatsappStatusCallbackUrl =
+    provider.name === "twilio" && isPublicHttpsCallback
       ? `${appOrigin}/api/webhooks/whatsapp/status`
+      : undefined;
+  const smsStatusCallbackUrl =
+    smsProvider.name === "twilio" && isPublicHttpsCallback
+      ? `${appOrigin}/api/webhooks/sms/status`
       : undefined;
 
   const subscriptions = deps.fetchPendingSubscriptions
@@ -181,18 +200,14 @@ export async function matchAndNotify(
     : await client.alertSubscription.findMany({
         where: {
           isActive: true,
-          notifications: {
-            none: {
-              schemeId: scheme.id,
-              schemeVersion: scheme.version,
-            },
-          },
         },
         select: {
           id: true,
           phoneE164: true,
           preferredLanguage: true,
           caregiverMode: true,
+          whatsappEnabled: true,
+          smsEnabled: true,
           verifiedFactsJson: true,
         },
       });
@@ -202,10 +217,10 @@ export async function matchAndNotify(
     (async (input) => {
       const inserted = await client.$queryRaw<Array<{ id: string }>>`
         INSERT INTO whatsapp_notifications
-          (id, subscription_id, scheme_id, scheme_version, status, provider, matched_proof_json, message_preview, created_at)
+          (id, subscription_id, scheme_id, scheme_version, channel, status, provider, matched_proof_json, message_preview, created_at)
         VALUES
-          (gen_random_uuid(), ${input.subscriptionId}::uuid, ${input.schemeId}::uuid, ${input.schemeVersion}::int, 'queued', ${input.providerName}, ${JSON.stringify(input.matchedProofJson)}::jsonb, ${input.messagePreview}, ${input.now})
-        ON CONFLICT (subscription_id, scheme_id, scheme_version) DO NOTHING
+          (gen_random_uuid(), ${input.subscriptionId}::uuid, ${input.schemeId}::uuid, ${input.schemeVersion}::int, ${input.channel}, 'queued', ${input.providerName}, ${JSON.stringify(input.matchedProofJson)}::jsonb, ${input.messagePreview}, ${input.now})
+        ON CONFLICT (subscription_id, scheme_id, scheme_version, channel) DO NOTHING
         RETURNING id
       `;
       return inserted[0]?.id ?? null;
@@ -255,21 +270,26 @@ export async function matchAndNotify(
   const outcomes = await runWithConcurrency(
     subscriptions,
     concurrency,
-    async (sub): Promise<MatchNotificationSummary | null> => {
+    async (sub): Promise<MatchNotificationSummary[]> => {
       const lang = normalizeAlertLanguage(sub.preferredLanguage);
       const maskedPhone = maskPhoneE164(sub.phoneE164);
+
+      const channels: AlertChannel[] = [];
+      if (sub.smsEnabled === true) channels.push("sms");
+      if (sub.whatsappEnabled ?? true) channels.push("whatsapp");
+      if (channels.length === 0) return [];
 
       let facts;
       try {
         facts = unpackApprovedFactsJson(sub.verifiedFactsJson).facts;
       } catch {
-        return null;
+        return [];
       }
 
       const evaluation = evaluateScheme(facts, scheme.doc);
       // Strict deterministic gate: only confirmed ELIGIBLE verdicts notify.
       if (evaluation.verdict !== "ELIGIBLE") {
-        return null;
+        return [];
       }
 
       eligibleMatched += 1;
@@ -300,140 +320,174 @@ export async function matchAndNotify(
 
       const checklistToken = generateChecklistToken();
       const planUrl = `${appOrigin}/plan/${checklistToken}`;
-      const message = formatAlert({
-        lang,
-        schemeName: getLocalizedName(scheme.doc, lang),
-        benefitSummary: scheme.doc.benefitSummary,
-        proofRules,
-        mode: scheme.doc.applicationMode,
-        stepZero: firstStepZero?.name ?? null,
-        planUrl,
-        isDemo: demo,
-        verifiedDate: scheme.doc.lastVerifiedDate,
-      });
+      const localizedName = getLocalizedName(scheme.doc, lang);
 
       if (dryRun) {
-        return {
+        return channels.map((channel) => ({
           subscriptionId: sub.id,
           maskedPhone,
           language: lang,
+          channel,
           status: "dry_run",
-        };
+        }));
       }
 
-      let notificationId: string | null = null;
-      try {
-        notificationId = await claimRow({
-          subscriptionId: sub.id,
-          schemeId: scheme.id,
-          schemeVersion: scheme.version,
-          providerName: provider.name,
-          matchedProofJson: proofPayload,
-          messagePreview: message,
-          now,
-        });
-      } catch (err) {
-        failedCount += 1;
-        return {
-          subscriptionId: sub.id,
-          maskedPhone,
-          language: lang,
-          status: "failed",
-          error: sanitizeErrorMessage(err),
-        };
+      let planPersisted = false;
+      const channelResults: MatchNotificationSummary[] = [];
+
+      for (const channel of channels) {
+        const activeProvider = channel === "sms" ? smsProvider : provider;
+        const callbackUrl =
+          channel === "sms" ? smsStatusCallbackUrl : whatsappStatusCallbackUrl;
+        const message =
+          channel === "sms"
+            ? formatSmsAlert({
+                lang,
+                schemeName: localizedName,
+                benefitSummary: scheme.doc.benefitSummary,
+                planUrl,
+                isDemo: demo,
+              })
+            : formatAlert({
+                lang,
+                schemeName: localizedName,
+                benefitSummary: scheme.doc.benefitSummary,
+                proofRules,
+                mode: scheme.doc.applicationMode,
+                stepZero: firstStepZero?.name ?? null,
+                planUrl,
+                isDemo: demo,
+                verifiedDate: scheme.doc.lastVerifiedDate,
+              });
+
+        let notificationId: string | null = null;
+        try {
+          notificationId = await claimRow({
+            subscriptionId: sub.id,
+            schemeId: scheme.id,
+            schemeVersion: scheme.version,
+            channel,
+            providerName: activeProvider.name,
+            matchedProofJson: proofPayload,
+            messagePreview: message,
+            now,
+          });
+        } catch (err) {
+          failedCount += 1;
+          channelResults.push({
+            subscriptionId: sub.id,
+            maskedPhone,
+            language: lang,
+            channel,
+            status: "failed",
+            error: sanitizeErrorMessage(err, channel),
+          });
+          continue;
+        }
+
+        if (!notificationId) {
+          skippedDuplicateCount += 1;
+          channelResults.push({
+            subscriptionId: sub.id,
+            maskedPhone,
+            language: lang,
+            channel,
+            status: "skipped",
+          });
+          continue;
+        }
+
+        // Persist the shared single-scheme snapshot once after winning at least one claim.
+        if (!planPersisted) {
+          try {
+            const audit = buildVerifiedPlanAudit({
+              approvedFacts: facts,
+              schemes: [scheme.doc],
+              docs,
+              language: lang,
+              caregiverMode: sub.caregiverMode,
+              now,
+            });
+            await persistPlanSnapshot({
+              checklistToken,
+              approvedFactsJson: audit.approvedFactsPayload,
+              schemeVersionsJson: audit.schemeVersions,
+              verdictsTraceJson: audit.verdictsTrace,
+              actionPlansJson: audit.actionPlans,
+            });
+            planPersisted = true;
+          } catch (err) {
+            failedCount += 1;
+            const errMsg = sanitizeErrorMessage(err, channel);
+            await finalizeNotification({
+              notificationId,
+              status: "failed",
+              errorMessage: errMsg,
+            }).catch(() => {});
+            channelResults.push({
+              subscriptionId: sub.id,
+              maskedPhone,
+              language: lang,
+              channel,
+              status: "failed",
+              notificationId,
+              error: errMsg,
+            });
+            continue;
+          }
+        }
+
+        try {
+          const sendResult = await activeProvider.send(
+            sub.phoneE164,
+            message,
+            callbackUrl
+          );
+          const finalStatus =
+            sendResult.status === "simulated" ? "simulated" : "sent";
+          sentCount += 1;
+
+          await finalizeNotification({
+            notificationId,
+            status: finalStatus,
+            providerMessageId: sendResult.id,
+            checklistToken,
+            sentAt: now,
+            errorMessage: null,
+          });
+
+          channelResults.push({
+            subscriptionId: sub.id,
+            maskedPhone,
+            language: lang,
+            channel,
+            status: finalStatus,
+            providerMessageId: sendResult.id,
+            notificationId,
+            checklistToken,
+          });
+        } catch (err) {
+          failedCount += 1;
+          const sanitized = sanitizeErrorMessage(err, channel);
+          await finalizeNotification({
+            notificationId,
+            status: "failed",
+            checklistToken,
+            errorMessage: sanitized,
+          }).catch(() => {});
+          channelResults.push({
+            subscriptionId: sub.id,
+            maskedPhone,
+            language: lang,
+            channel,
+            status: "failed",
+            notificationId,
+            error: sanitized,
+          });
+        }
       }
 
-      if (!notificationId) {
-        skippedDuplicateCount += 1;
-        return {
-          subscriptionId: sub.id,
-          maskedPhone,
-          language: lang,
-          status: "skipped",
-        };
-      }
-
-      // Persist the fresh single-scheme snapshot for the deep link only after
-      // winning the idempotency claim.
-      try {
-        const audit = buildVerifiedPlanAudit({
-          approvedFacts: facts,
-          schemes: [scheme.doc],
-          docs,
-          language: lang,
-          caregiverMode: sub.caregiverMode,
-          now,
-        });
-        await persistPlanSnapshot({
-          checklistToken,
-          approvedFactsJson: audit.approvedFactsPayload,
-          schemeVersionsJson: audit.schemeVersions,
-          verdictsTraceJson: audit.verdictsTrace,
-          actionPlansJson: audit.actionPlans,
-        });
-      } catch (err) {
-        failedCount += 1;
-        await finalizeNotification({
-          notificationId,
-          status: "failed",
-          errorMessage: sanitizeErrorMessage(err),
-        }).catch(() => {});
-        return {
-          subscriptionId: sub.id,
-          maskedPhone,
-          language: lang,
-          status: "failed",
-          notificationId,
-          error: sanitizeErrorMessage(err),
-        };
-      }
-
-      try {
-        const sendResult = await provider.send(
-          sub.phoneE164,
-          message,
-          statusCallbackUrl
-        );
-        const finalStatus =
-          sendResult.status === "simulated" ? "simulated" : "sent";
-        sentCount += 1;
-
-        await finalizeNotification({
-          notificationId,
-          status: finalStatus,
-          providerMessageId: sendResult.id,
-          checklistToken,
-          sentAt: now,
-          errorMessage: null,
-        });
-
-        return {
-          subscriptionId: sub.id,
-          maskedPhone,
-          language: lang,
-          status: finalStatus,
-          providerMessageId: sendResult.id,
-          notificationId,
-          checklistToken,
-        };
-      } catch (err) {
-        failedCount += 1;
-        const sanitized = sanitizeErrorMessage(err);
-        await finalizeNotification({
-          notificationId,
-          status: "failed",
-          checklistToken,
-          errorMessage: sanitized,
-        }).catch(() => {});
-        return {
-          subscriptionId: sub.id,
-          maskedPhone,
-          language: lang,
-          status: "failed",
-          notificationId,
-          error: sanitized,
-        };
-      }
+      return channelResults;
     }
   );
 
@@ -447,8 +501,6 @@ export async function matchAndNotify(
     sentCount,
     failedCount,
     skippedDuplicateCount,
-    notificationsSent: outcomes.filter(
-      (item): item is MatchNotificationSummary => item !== null
-    ),
+    notificationsSent: outcomes.flat(),
   };
 }

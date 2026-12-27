@@ -36,6 +36,7 @@ interface NotificationLogRow {
   maskedPhone: string;
   language: string;
   subscriptionActive: boolean;
+  channel: "sms" | "whatsapp" | string;
   status: string;
   provider: string;
   providerMessageId: string | null;
@@ -45,9 +46,13 @@ interface NotificationLogRow {
   sentAt: string | null;
 }
 
+type ChannelChoice = "sms" | "whatsapp" | "both";
+
 interface AlertsClientProps {
   planToken: string | null;
   planLanguage: AlertLanguage;
+  initialPhone?: string;
+  smsProviderMode: "mock" | "twilio";
   providerMode: "mock" | "twilio";
   sandboxJoinUrl: string;
   sandboxJoinCode: string | null;
@@ -87,12 +92,15 @@ function StatusBadge({ status }: { status: string }) {
 export function AlertsClient({
   planToken,
   planLanguage,
+  initialPhone = "",
+  smsProviderMode,
   providerMode,
   sandboxJoinUrl,
   sandboxJoinCode,
   showDemoTrigger,
 }: AlertsClientProps) {
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(initialPhone);
+  const [channelChoice, setChannelChoice] = useState<ChannelChoice>("sms");
   const [language, setLanguage] = useState<AlertLanguage>(planLanguage);
   // Explicitly unchecked by default per privacy guardrails
   const [consent, setConsent] = useState(false);
@@ -102,10 +110,16 @@ export function AlertsClient({
 
   const [subscribed, setSubscribed] = useState<{
     maskedPhone: string;
+    channels?: string[];
     welcomeMessageStatus: string;
     retryHint?: string;
     provider: string;
   } | null>(null);
+
+  const includesWhatsApp =
+    channelChoice === "whatsapp" || channelChoice === "both";
+  const activeChannelMode =
+    channelChoice === "sms" ? smsProviderMode : providerMode;
 
   // Admin / Demo launch state (shown only when NEXT_PUBLIC_SHOW_DEMO_TRIGGER=1)
   const [adminSecret, setAdminSecret] = useState("");
@@ -165,18 +179,23 @@ export function AlertsClient({
     setFormError(null);
 
     if (!phone.trim()) {
-      const msg = "Enter your WhatsApp phone number.";
+      const msg = "Enter your mobile phone number.";
       setFormError(msg);
       setAnnouncement(msg);
       return;
     }
 
     if (!consent) {
-      const msg = "Please check the consent box to enable WhatsApp alerts.";
+      const msg = "Please check the consent box to enable scheme alerts.";
       setFormError(msg);
       setAnnouncement(msg);
       return;
     }
+
+    const channels =
+      channelChoice === "both"
+        ? (["sms", "whatsapp"] as const)
+        : ([channelChoice] as const);
 
     setIsSubmitting(true);
     try {
@@ -187,6 +206,7 @@ export function AlertsClient({
           planToken,
           phone: phone.trim(),
           language,
+          channels,
           consent: true,
         }),
       });
@@ -196,6 +216,7 @@ export function AlertsClient({
             ok: true;
             data: {
               maskedPhone: string;
+              channels?: string[];
               welcomeMessageStatus: string;
               retryHint?: string;
               provider: string;
@@ -207,7 +228,7 @@ export function AlertsClient({
       if (!res.ok || !json || !json.ok) {
         const msg =
           (json && !json.ok ? json.error?.message : undefined) ??
-          "Could not enable WhatsApp alerts. Please try again.";
+          "Could not enable alerts. Please try again.";
         setFormError(msg);
         setAnnouncement(msg);
         return;
@@ -346,7 +367,7 @@ export function AlertsClient({
         </div>
 
         <div className="flex items-center gap-2">
-          {providerMode === "mock" && (
+          {activeChannelMode === "mock" && (
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-badge-warn-bg)] px-3 py-1 text-[0.75rem] font-semibold text-[var(--color-badge-warn-text)]">
               <FlaskConical className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Mock mode</span>
@@ -373,12 +394,12 @@ export function AlertsClient({
           <div className="flex items-center gap-2 text-[var(--color-accent-solid)]">
             <Bell className="h-5 w-5" strokeWidth={1.85} aria-hidden="true" />
             <h1 className="text-[1.5rem] font-semibold tracking-[-0.025em] text-[var(--color-text-heading)]">
-              Proactive WhatsApp alerts
+              Proactive SMS &amp; scheme alerts
             </h1>
           </div>
           <p className="max-w-[60ch] text-[0.9375rem] leading-[1.55] text-[var(--color-text-secondary)]">
-            Get a localized WhatsApp ping with exact rule proof and your Step-0
-            checklist whenever a new scheme verifiably matches your approved
+            Get a localized SMS (or WhatsApp) ping with your verified checklist
+            link whenever a new scheme deterministically matches your approved
             profile.
           </p>
         </div>
@@ -403,12 +424,19 @@ export function AlertsClient({
             </Link>
           </section>
         ) : (
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
-            {/* Step A — Join Twilio Sandbox */}
-            <section
-              aria-labelledby="sandbox-step-title"
-              className="flex flex-col justify-between rounded-[24px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-card)] p-6 shadow-[var(--shadow-dash-surface)]"
-            >
+          <div
+            className={
+              includesWhatsApp
+                ? "grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]"
+                : "mx-auto max-w-[620px]"
+            }
+          >
+            {/* Step A — Join Twilio Sandbox (only when WhatsApp is selected) */}
+            {includesWhatsApp && (
+              <section
+                aria-labelledby="sandbox-step-title"
+                className="flex flex-col justify-between rounded-[24px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-card)] p-6 shadow-[var(--shadow-dash-surface)]"
+              >
               <div>
                 <span className="inline-flex rounded-full bg-[var(--color-bg-auth-pill)] px-3 py-1 text-[0.75rem] font-semibold text-[var(--color-text-heading)]">
                   Step 1 · One-time join
@@ -454,6 +482,7 @@ export function AlertsClient({
                 <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-75" aria-hidden="true" />
               </a>
             </section>
+            )}
 
             {/* Step B — Explicit Consent Opt-In Form */}
             <section
@@ -461,7 +490,7 @@ export function AlertsClient({
               className="rounded-[24px] border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-card)] p-6 shadow-[var(--shadow-dash-surface)]"
             >
               <span className="inline-flex rounded-full bg-[var(--color-bg-auth-pill)] px-3 py-1 text-[0.75rem] font-semibold text-[var(--color-text-heading)]">
-                Step 2 · Opt-in with consent
+                {includesWhatsApp ? "Step 2 · Opt-in with consent" : "Opt-in with consent"}
               </span>
               <h2
                 id="subscribe-step-title"
@@ -476,12 +505,52 @@ export function AlertsClient({
               </p>
 
               <form onSubmit={handleSubscribe} noValidate className="mt-5 space-y-4">
+                <fieldset>
+                  <legend className="mb-1.5 text-[0.8125rem] font-semibold text-[var(--color-text-heading)]">
+                    Notification channel
+                  </legend>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(
+                      [
+                        { id: "sms" as const, label: "SMS" },
+                        { id: "whatsapp" as const, label: "WhatsApp" },
+                        { id: "both" as const, label: "Both" },
+                      ] as const
+                    ).map((opt) => {
+                      const selected = channelChoice === opt.id;
+                      return (
+                        <label
+                          key={opt.id}
+                          data-selected={selected ? "true" : "false"}
+                          className="auth-radio-pill flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-[0.875rem] font-medium"
+                        >
+                          <input
+                            type="radio"
+                            name="alert-channel"
+                            value={opt.id}
+                            checked={selected}
+                            onChange={() => setChannelChoice(opt.id)}
+                            className="sr-only"
+                          />
+                          {selected && (
+                            <Check
+                              className="h-3.5 w-3.5 shrink-0 text-[var(--color-accent-solid)]"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>{opt.label}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+
                 <div>
                   <label
                     htmlFor="alerts-phone"
                     className="mb-1.5 block text-[0.8125rem] font-semibold text-[var(--color-text-heading)]"
                   >
-                    WhatsApp number
+                    Mobile number
                   </label>
                   <input
                     id="alerts-phone"
@@ -545,8 +614,14 @@ export function AlertsClient({
                     className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded accent-[var(--color-accent-solid)]"
                   />
                   <span>
-                    Send me WhatsApp alerts for schemes I verifiably qualify
-                    for. I can reply <strong>STOP</strong> anytime to pause.
+                    Send me{" "}
+                    {channelChoice === "sms"
+                      ? "SMS"
+                      : channelChoice === "whatsapp"
+                        ? "WhatsApp"
+                        : "SMS & WhatsApp"}{" "}
+                    alerts for schemes I verifiably qualify for. I can reply{" "}
+                    <strong>STOP</strong> anytime to pause.
                   </span>
                 </label>
 
@@ -571,7 +646,13 @@ export function AlertsClient({
                       <span>Enabling alerts…</span>
                     </>
                   ) : (
-                    <span>Enable WhatsApp alerts</span>
+                    <span>
+                      {channelChoice === "sms"
+                        ? "Enable SMS alerts"
+                        : channelChoice === "whatsapp"
+                          ? "Enable WhatsApp alerts"
+                          : "Enable SMS & WhatsApp alerts"}
+                    </span>
                   )}
                 </button>
               </form>
@@ -716,6 +797,7 @@ export function AlertsClient({
                   <thead className="bg-[var(--color-bg-dash-canvas)] text-[0.75rem] text-[var(--color-text-secondary)]">
                     <tr>
                       <th className="px-3.5 py-2.5 text-start font-semibold">Recipient</th>
+                      <th className="px-3.5 py-2.5 text-start font-semibold">Channel</th>
                       <th className="px-3.5 py-2.5 text-start font-semibold">Scheme</th>
                       <th className="px-3.5 py-2.5 text-start font-semibold">Lang</th>
                       <th className="px-3.5 py-2.5 text-start font-semibold">Status</th>
@@ -727,6 +809,11 @@ export function AlertsClient({
                       <tr key={row.id}>
                         <td className="px-3.5 py-2.5 font-mono text-[0.75rem]">
                           {row.maskedPhone}
+                        </td>
+                        <td className="px-3.5 py-2.5">
+                          <span className="inline-flex rounded-full bg-[var(--color-bg-auth-pill)] px-2.5 py-0.5 text-[0.75rem] font-semibold uppercase text-[var(--color-text-heading)]">
+                            {row.channel === "sms" ? "SMS" : "WhatsApp"}
+                          </span>
                         </td>
                         <td className="px-3.5 py-2.5">{row.schemeName}</td>
                         <td className="px-3.5 py-2.5 uppercase">{row.language}</td>
