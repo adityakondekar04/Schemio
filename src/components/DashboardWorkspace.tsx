@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   CircleHelp,
   ExternalLink,
+  FlaskConical,
   LayoutGrid,
   LogOut,
   MapPin,
@@ -735,6 +736,17 @@ export function DashboardWorkspace() {
             <Bell className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>WhatsApp alerts</span>
           </Link>
+
+          <Link
+            href="/evaluate"
+            onClick={() => {
+              if (inDrawer) mobileDrawerRef.current?.close();
+            }}
+            className="schemio-btn flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 text-[0.875rem] font-medium text-[var(--color-text-secondary)] no-underline hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
+          >
+            <FlaskConical className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <span>Sandbox</span>
+          </Link>
         </nav>
       </div>
 
@@ -742,9 +754,12 @@ export function DashboardWorkspace() {
       <div className="space-y-3">
         <div className="rounded-2xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-canvas)]/70 p-3">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[0.75rem] font-semibold text-[var(--color-text-heading)]">
+            <Link
+              href="/profile"
+              className="text-[0.75rem] font-semibold text-[var(--color-text-heading)] no-underline hover:underline"
+            >
               Your profile
-            </span>
+            </Link>
             <button
               type="button"
               onClick={() => {

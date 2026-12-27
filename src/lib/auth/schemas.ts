@@ -30,6 +30,15 @@ export const IncomeBandSchema = z.enum([
   "above_8l",
 ]);
 export const DisabilityTierSchema = z.enum(["40", "80"]);
+export const SalariedSectorSchema = z.enum(["salaried_private", "salaried_govt"]);
+export const DisabilityTypeSchema = z.enum([
+  "locomotor",
+  "visual",
+  "hearing",
+  "intellectual",
+  "multiple",
+  "other",
+]);
 
 export const SignUpSchema = z.object({
   name: z
@@ -63,18 +72,50 @@ export const SignInSchema = z.object({
 });
 
 export const ProfilePatchSchema = z.object({
+  // Account & Preferences
   name: z.string().trim().min(1).max(100).optional(),
   language: PreferredLangSchema.optional(),
   role: AccountRoleSchema.optional(),
+
+  // Core Demographics
   age: z.number().int().min(1).max(120).nullable().optional(),
   gender: GenderOptionSchema.nullable().optional(),
   state: z.string().trim().min(1).max(60).nullable().optional(),
   area: AreaOptionSchema.nullable().optional(),
-  occupation: OccupationOptionSchema.nullable().optional(),
   category: CategoryOptionSchema.nullable().optional(),
+
+  // Economic & Household
+  occupation: OccupationOptionSchema.nullable().optional(),
+  salariedSector: SalariedSectorSchema.nullable().optional(),
   income: IncomeBandSchema.nullable().optional(),
+  annualIncomeInr: z.number().finite().min(0).max(1_000_000_000).nullable().optional(),
+  isBpl: z.boolean().nullable().optional(),
+  ownsAgriculturalLand: z.boolean().nullable().optional(),
+  landHectares: z.number().finite().min(0).max(10_000).nullable().optional(),
+
+  // Disability (PwD)
   hasDisability: z.boolean().nullable().optional(),
   disabilityTier: DisabilityTierSchema.nullable().optional(),
+  disabilityPercentage: z.number().finite().min(0).max(100).nullable().optional(),
+  disabilityType: DisabilityTypeSchema.nullable().optional(),
+
+  // Exclusion Triggers
+  ownsFourWheeler: z.boolean().nullable().optional(),
+  isIncomeTaxPayer: z.boolean().nullable().optional(),
+  hasGovtEmployeeInFamily: z.boolean().nullable().optional(),
+  receivingOtherStatePension: z.boolean().nullable().optional(),
+  monthsSinceLastAidReceived: z.number().finite().min(0).max(600).nullable().optional(),
+
+  // Document Readiness
+  hasAadhaar: z.boolean().nullable().optional(),
+  hasAadhaarBankSeeded: z.boolean().nullable().optional(),
+  hasUdidCard: z.boolean().nullable().optional(),
+  hasDisabilityCertificate: z.boolean().nullable().optional(),
+  hasIncomeCertificate: z.boolean().nullable().optional(),
+  hasDomicileCertificate: z.boolean().nullable().optional(),
+  hasRationCard: z.boolean().nullable().optional(),
+  hasCasteCertificate: z.boolean().nullable().optional(),
+
   // Optional optimistic concurrency guard (matches `user_profiles.version`)
   expectedVersion: z.number().int().positive().optional(),
 });
@@ -115,10 +156,30 @@ export function mergeProfilePatch(
     "state",
     "area",
     "occupation",
+    "salariedSector",
     "category",
     "income",
+    "annualIncomeInr",
+    "isBpl",
+    "ownsAgriculturalLand",
+    "landHectares",
     "hasDisability",
     "disabilityTier",
+    "disabilityPercentage",
+    "disabilityType",
+    "ownsFourWheeler",
+    "isIncomeTaxPayer",
+    "hasGovtEmployeeInFamily",
+    "receivingOtherStatePension",
+    "monthsSinceLastAidReceived",
+    "hasAadhaar",
+    "hasAadhaarBankSeeded",
+    "hasUdidCard",
+    "hasDisabilityCertificate",
+    "hasIncomeCertificate",
+    "hasDomicileCertificate",
+    "hasRationCard",
+    "hasCasteCertificate",
   ] as const;
 
   for (const key of profileKeys) {
@@ -138,6 +199,14 @@ export function mergeProfilePatch(
   }
   if (patch.hasDisability === false || patch.hasDisability === null) {
     delete nextProfile.disabilityTier;
+    delete nextProfile.disabilityPercentage;
+    delete nextProfile.disabilityType;
+  }
+  if (patch.ownsAgriculturalLand === false || patch.ownsAgriculturalLand === null) {
+    delete nextProfile.landHectares;
+  }
+  if (patch.occupation !== undefined && patch.occupation !== "salaried") {
+    delete nextProfile.salariedSector;
   }
 
   return { profile: nextProfile, preferences: nextPreferences };

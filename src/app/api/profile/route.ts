@@ -29,22 +29,33 @@ export async function GET() {
     return fail("UNAUTHORIZED", "Authentication required.", 401);
   }
 
-  const record = await prisma.userProfile.upsert({
-    where: { userId: user.id },
-    create: {
-      userId: user.id,
-      profileJson: { name: user.name } as Prisma.InputJsonValue,
-      preferencesJson: DEFAULT_PREFERENCES as unknown as Prisma.InputJsonValue,
-      version: 1,
-    },
-    update: {},
-    select: {
-      profileJson: true,
-      preferencesJson: true,
-      version: true,
-      updatedAt: true,
-    },
-  });
+  const [record, accountMeta] = await Promise.all([
+    prisma.userProfile.upsert({
+      where: { userId: user.id },
+      create: {
+        userId: user.id,
+        profileJson: { name: user.name } as Prisma.InputJsonValue,
+        preferencesJson: DEFAULT_PREFERENCES as unknown as Prisma.InputJsonValue,
+        version: 1,
+      },
+      update: {},
+      select: {
+        profileJson: true,
+        preferencesJson: true,
+        version: true,
+        updatedAt: true,
+      },
+    }),
+    prisma.user.findUnique({
+      where: { id: user.id },
+      select: {
+        email: true,
+        createdAt: true,
+        passwordHash: true,
+        googleSub: true,
+      },
+    }),
+  ]);
 
   const profile = asPlainObject(record.profileJson);
   const preferences = {
@@ -54,6 +65,12 @@ export async function GET() {
 
   return ok({
     user,
+    account: {
+      email: accountMeta?.email ?? user.email,
+      createdAt: accountMeta?.createdAt.toISOString(),
+      hasPassword: Boolean(accountMeta?.passwordHash),
+      googleLinked: Boolean(accountMeta?.googleSub),
+    },
     profile: { name: user.name, ...profile },
     preferences,
     version: record.version,
@@ -144,6 +161,14 @@ export async function PUT(req: Request) {
       };
     }
 
+    // Keep User.name in sync when the user updates their display name
+    if (patchFields.name && patchFields.name !== user.name) {
+      await tx.user.update({
+        where: { id: user.id },
+        data: { name: patchFields.name },
+      });
+    }
+
     const fresh = await tx.userProfile.findUniqueOrThrow({
       where: { userId: user.id },
       select: {
@@ -156,7 +181,10 @@ export async function PUT(req: Request) {
 
     return {
       conflict: false as const,
-      profile: { name: user.name, ...asPlainObject(fresh.profileJson) },
+      profile: {
+        name: patchFields.name ?? user.name,
+        ...asPlainObject(fresh.profileJson),
+      },
       preferences: merged.preferences,
       version: fresh.version,
       updatedAt: fresh.updatedAt,
