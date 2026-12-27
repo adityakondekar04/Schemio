@@ -2,6 +2,7 @@ import { timingSafeEqualString } from "@/lib/auth/crypto";
 import { getSessionUser } from "@/lib/auth/session";
 import { fail, ok } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
+import { getSmsProviderMode } from "@/lib/sms/provider";
 import { maskPhoneE164 } from "@/lib/whatsapp/phone";
 import { getWhatsAppProviderMode } from "@/lib/whatsapp/provider";
 
@@ -52,6 +53,7 @@ export async function GET(req: Request) {
     select: {
       id: true,
       schemeVersion: true,
+      channel: true,
       status: true,
       provider: true,
       providerMessageId: true,
@@ -83,6 +85,7 @@ export async function GET(req: Request) {
     maskedPhone: maskPhoneE164(row.subscription.phoneE164),
     language: row.subscription.preferredLanguage,
     subscriptionActive: row.subscription.isActive,
+    channel: row.channel ?? "whatsapp",
     status: row.status,
     provider: row.provider,
     providerMessageId: row.providerMessageId,
@@ -95,6 +98,7 @@ export async function GET(req: Request) {
   return ok(
     {
       provider: getWhatsAppProviderMode(),
+      smsProvider: getSmsProviderMode(),
       notifications,
     },
     { headers: { "Cache-Control": "no-store" } }

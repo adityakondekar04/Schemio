@@ -5,6 +5,8 @@ import { fail, getClientIp, ok, parseBody } from "@/lib/http";
 import { isValidChecklistToken, unpackApprovedFactsJson } from "@/lib/plan/service";
 import { prisma } from "@/lib/prisma";
 import { limit } from "@/lib/rate-limit";
+import { getSmsProvider } from "@/lib/sms/provider";
+import { formatSmsWelcome } from "@/lib/sms/templates";
 import { maskPhoneE164, normalizeE164 } from "@/lib/whatsapp/phone";
 import { getProvider } from "@/lib/whatsapp/provider";
 import { formatWelcome, normalizeAlertLanguage } from "@/lib/whatsapp/templates";
@@ -18,10 +20,14 @@ const ONE_HOUR_MS = 60 * 60 * 1000;
 
 const SubscribeSchema = z.object({
   planToken: z.string().min(10, "A verified plan token is required."),
-  phone: z.string().min(1, "Enter a valid WhatsApp phone number."),
+  phone: z.string().min(1, "Enter a valid mobile phone number."),
   language: z.enum(["en", "hi", "mr"]).optional(),
+  channels: z
+    .array(z.enum(["sms", "whatsapp"]))
+    .min(1, "Select at least one alert channel.")
+    .optional(),
   consent: z.literal(true, {
-    message: "Explicit consent is required to enable WhatsApp alerts.",
+    message: "Explicit consent is required to enable alerts.",
   }),
 });
 
@@ -99,12 +105,20 @@ export async function POST(req: Request) {
   );
   const now = new Date();
 
+  const selectedChannels = Array.from(
+    new Set(parsed.data.channels ?? (["whatsapp"] as const))
+  );
+  const smsEnabled = selectedChannels.includes("sms");
+  const whatsappEnabled = selectedChannels.includes("whatsapp");
+
   const subscription = await prisma.alertSubscription.upsert({
     where: { phoneE164 },
     create: {
       phoneE164,
       preferredLanguage,
       caregiverMode: unpacked.caregiverMode,
+      whatsappEnabled,
+      smsEnabled,
       verifiedFactsJson: unpacked.facts as Prisma.InputJsonValue,
       verifiedPlanId: plan.id,
       consentGivenAt: now,
@@ -114,6 +128,8 @@ export async function POST(req: Request) {
     update: {
       preferredLanguage,
       caregiverMode: unpacked.caregiverMode,
+      whatsappEnabled,
+      smsEnabled,
       verifiedFactsJson: unpacked.facts as Prisma.InputJsonValue,
       verifiedPlanId: plan.id,
       consentGivenAt: now,
@@ -123,28 +139,60 @@ export async function POST(req: Request) {
     select: {
       id: true,
       preferredLanguage: true,
+      whatsappEnabled: true,
+      smsEnabled: true,
       isActive: true,
     },
   });
 
-  const provider = getProvider();
-  let welcomeMessageStatus: "sent" | "simulated" | "failed" = "simulated";
+  const channelStatus: Partial<Record<"sms" | "whatsapp", "sent" | "simulated" | "failed">> = {};
+  let primaryProviderName: "mock" | "twilio" = "mock";
   let retryHint: string | undefined;
 
-  try {
-    const welcomeText = formatWelcome(preferredLanguage);
-    const sendRes = await provider.send(phoneE164, welcomeText);
-    welcomeMessageStatus =
-      sendRes.status === "simulated" ? "simulated" : "sent";
-  } catch {
-    welcomeMessageStatus = "failed";
-    retryHint =
-      "Your subscription is saved. If you use Twilio Sandbox, send the join code on WhatsApp and try again.";
+  if (smsEnabled) {
+    const smsProvider = getSmsProvider();
+    primaryProviderName = smsProvider.name;
+    try {
+      const smsRes = await smsProvider.send(
+        phoneE164,
+        formatSmsWelcome(preferredLanguage)
+      );
+      channelStatus.sms = smsRes.status === "simulated" ? "simulated" : "sent";
+    } catch {
+      channelStatus.sms = "failed";
+      retryHint =
+        "Your SMS subscription is saved. If using Twilio Trial, verify this number under Verified Caller IDs in Twilio Console.";
+    }
   }
+
+  if (whatsappEnabled) {
+    const waProvider = getProvider();
+    if (!smsEnabled) primaryProviderName = waProvider.name;
+    try {
+      const welcomeText = formatWelcome(preferredLanguage);
+      const sendRes = await waProvider.send(phoneE164, welcomeText);
+      channelStatus.whatsapp =
+        sendRes.status === "simulated" ? "simulated" : "sent";
+    } catch {
+      channelStatus.whatsapp = "failed";
+      retryHint =
+        retryHint ??
+        "Your subscription is saved. If you use Twilio Sandbox, send the join code on WhatsApp and try again.";
+    }
+  }
+
+  const statuses = Object.values(channelStatus);
+  const welcomeMessageStatus: "sent" | "simulated" | "failed" =
+    statuses.includes("sent")
+      ? "sent"
+      : statuses.includes("simulated")
+        ? "simulated"
+        : "failed";
 
   console.info("[schemio/alerts/subscribe]", {
     phone: maskPhoneE164(phoneE164),
-    provider: provider.name,
+    channels: selectedChannels,
+    provider: primaryProviderName,
     welcomeMessageStatus,
     language: preferredLanguage,
   });
@@ -154,7 +202,9 @@ export async function POST(req: Request) {
       subscriptionId: subscription.id,
       maskedPhone: maskPhoneE164(phoneE164),
       language: preferredLanguage,
-      provider: provider.name,
+      channels: selectedChannels,
+      channelStatus,
+      provider: primaryProviderName,
       welcomeMessageStatus,
       ...(retryHint ? { retryHint } : {}),
       sandboxJoinUrl: buildSandboxJoinUrl(),
