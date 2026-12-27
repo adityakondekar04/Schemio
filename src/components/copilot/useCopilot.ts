@@ -17,17 +17,21 @@ import {
   countVerdictChanges,
   createMessageId,
   formatFactsSummaryList,
+  formatRestoredMessageContent,
   shouldAcceptResponse,
+  type CopilotHistoryItem,
   type CopilotMessage,
+  type CopilotMessageTrace,
   type CopilotNextQuestion,
   type CopilotSessionPayload,
   type CopilotStarterChip,
   type CopilotStatus,
   type CopilotTurnPayload,
 } from "./copilot-state";
+import { consumeHeroHandoff, type HeroHandoffPayload } from "./HeroHandoff";
 
 type FailedAction =
-  | { type: "message"; text: string; messageId: string }
+  | { type: "message"; text: string; messageId: string; detailLevel?: "quick" | "deep" }
   | { type: "chip"; fact: FactKey; value: unknown; label: string; messageId: string }
   | { type: "skip"; fact: FactKey }
   | { type: "edit"; fact: FactKey; value: unknown }
@@ -112,7 +116,14 @@ export interface UseCopilotResult {
   error: string | null;
   unseenResultChanges: number;
   clearUnseenResultChanges: () => void;
-  sendMessage: (text: string) => Promise<void>;
+  history: CopilotHistoryItem[];
+  historyAuthenticated: boolean;
+  historyLoading: boolean;
+  refreshHistory: () => Promise<void>;
+  loadSessionById: (id: string) => Promise<void>;
+  deleteSessionById: (id: string) => Promise<void>;
+  sendMessage: (text: string, detailLevel?: "quick" | "deep") => Promise<void>;
+  stopTurn: () => void;
   answerChip: (fact: FactKey, value: unknown, label?: string) => Promise<void>;
   skipFact: (fact: FactKey) => Promise<void>;
   editFact: (fact: FactKey, value: unknown) => Promise<void>;
@@ -144,10 +155,14 @@ export function useCopilot(): UseCopilotResult {
   const [status, setStatus] = useState<CopilotStatus>("booting");
   const [error, setError] = useState<string | null>(null);
   const [unseenResultChanges, setUnseenResultChanges] = useState(0);
+  const [history, setHistory] = useState<CopilotHistoryItem[]>([]);
+  const [historyAuthenticated, setHistoryAuthenticated] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(true);
 
   const bootedRef = useRef(false);
   const requestSeqRef = useRef(0);
   const messageSeqRef = useRef(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
   const lastFailedRef = useRef<FailedAction | null>(null);
   const langRef = useRef<Lang>("en");
   const caregiverRef = useRef(false);
@@ -164,6 +179,34 @@ export function useCopilot(): UseCopilotResult {
     return createMessageId(prefix, messageSeqRef.current);
   };
 
+  const refreshHistory = useCallback(async () => {
+    setHistoryLoading(true);
+    try {
+      const res = await fetch("/api/chat/history", {
+        method: "GET",
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const json = (await res.json().catch(() => null)) as
+        | {
+            ok: true;
+            data: {
+              authenticated?: boolean;
+              sessions?: CopilotHistoryItem[];
+            };
+          }
+        | null;
+      if (json?.ok) {
+        setHistoryAuthenticated(Boolean(json.data.authenticated));
+        setHistory(Array.isArray(json.data.sessions) ? json.data.sessions : []);
+      }
+    } catch {
+      // Non-fatal; history rail stays quiet on offline error
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, []);
+
   const loadSchemeCatalog = useCallback(async (force = false) => {
     setSchemesLoading(true);
     setSchemesError(null);
@@ -178,7 +221,8 @@ export function useCopilot(): UseCopilotResult {
   }, []);
 
   const createFreshSession = useCallback(
-    async (initLang: Lang, initCaregiver: boolean) => {
+    async (initLang: Lang, initCaregiver: boolean): Promise<string | null> => {
+      abortControllerRef.current?.abort();
       const seq = ++requestSeqRef.current;
       setStatus("booting");
       setError(null);
@@ -196,7 +240,7 @@ export function useCopilot(): UseCopilotResult {
           | { ok: false; error?: { message?: string } }
           | null;
 
-        if (!shouldAcceptResponse(seq, requestSeqRef.current)) return;
+        if (!shouldAcceptResponse(seq, requestSeqRef.current)) return null;
 
         if (!res.ok || !json || !json.ok) {
           throw new Error("session_create_failed");
@@ -204,34 +248,32 @@ export function useCopilot(): UseCopilotResult {
 
         const data = json.data;
         persistSessionId(data.sessionId);
+        sessionIdRef.current = data.sessionId;
         setSessionId(data.sessionId);
         setLanguageState(data.language);
         setCaregiverModeState(data.caregiverMode);
         setFacts(data.seededFacts ?? {});
         setProvenance(data.provenance ?? {});
         setStarterChips(data.quickChips ?? []);
-        setSchemes([]);
-        setPivots([]);
-        setNextQuestion(null);
-        setReadyForReview(false);
+        const snap = data.evaluationSnapshot;
+        setSchemes(snap?.schemes ?? []);
+        setPivots(snap?.pivots ?? []);
+        setNextQuestion(snap?.nextQuestion ?? null);
+        setReadyForReview(Boolean(snap?.readyForReview));
         setUnseenResultChanges(0);
-        setMessages([
-          {
-            id: nextId("assistant"),
-            role: "assistant",
-            content: data.initialPrompt,
-            timestamp: new Date().toISOString(),
-          },
-        ]);
+        setMessages([]);
         setStatus("idle");
         lastFailedRef.current = null;
+        void refreshHistory();
+        return data.sessionId;
       } catch {
-        if (!shouldAcceptResponse(seq, requestSeqRef.current)) return;
+        if (!shouldAcceptResponse(seq, requestSeqRef.current)) return null;
         setError(t(initLang, "error.sessionCreate"));
         setStatus("error");
+        return null;
       }
     },
-    []
+    [refreshHistory]
   );
 
   const resumeOrCreateSession = useCallback(
@@ -287,22 +329,14 @@ export function useCopilot(): UseCopilotResult {
           (m, idx) => ({
             id: `restored-${idx}-${m.timestamp}`,
             role: m.role,
-            content: m.content,
+            content:
+              m.role === "user"
+                ? formatRestoredMessageContent(data.language, m.content)
+                : m.content,
             timestamp: m.timestamp,
           })
         );
-        setMessages(
-          restoredMessages.length > 0
-            ? restoredMessages
-            : [
-                {
-                  id: nextId("assistant"),
-                  role: "assistant",
-                  content: data.initialPrompt,
-                  timestamp: new Date().toISOString(),
-                },
-              ]
-        );
+        setMessages(restoredMessages);
         setStatus("idle");
       } catch {
         if (!shouldAcceptResponse(seq, requestSeqRef.current)) return;
@@ -310,20 +344,309 @@ export function useCopilot(): UseCopilotResult {
         setStatus("error");
       }
     },
+    [createFreshSession, refreshHistory]
+  );
+
+  const loadSessionById = useCallback(
+    async (targetId: string) => {
+      if (!targetId) return;
+      abortControllerRef.current?.abort();
+      const seq = ++requestSeqRef.current;
+      setError(null);
+      setStatus("booting");
+      try {
+        const res = await fetch(
+          `/api/chat/session?id=${encodeURIComponent(targetId)}`,
+          { method: "GET", headers: { Accept: "application/json" } }
+        );
+        if (!res.ok) {
+          throw new Error("session_load_failed");
+        }
+        const json = (await res.json().catch(() => null)) as
+          | { ok: true; data: CopilotSessionPayload }
+          | { ok: false }
+          | null;
+
+        if (!shouldAcceptResponse(seq, requestSeqRef.current)) return;
+        if (!json || !json.ok) throw new Error("session_load_failed");
+
+        const data = json.data;
+        persistSessionId(data.sessionId);
+        setSessionId(data.sessionId);
+        setLanguageState(data.language);
+        setCaregiverModeState(data.caregiverMode);
+        setFacts(data.facts ?? {});
+        setProvenance(data.provenance ?? {});
+        setStarterChips(data.quickChips ?? []);
+        setUnseenResultChanges(0);
+
+        const snapshot = data.evaluationSnapshot;
+        setSchemes(snapshot?.schemes ?? []);
+        setPivots(snapshot?.pivots ?? []);
+        setNextQuestion(snapshot?.nextQuestion ?? null);
+        setReadyForReview(Boolean(snapshot?.readyForReview));
+
+        const restoredMessages: CopilotMessage[] = (data.messages ?? []).map(
+          (m, idx) => ({
+            id: `restored-${data.sessionId}-${idx}-${m.timestamp}`,
+            role: m.role,
+            content:
+              m.role === "user"
+                ? formatRestoredMessageContent(data.language, m.content)
+                : m.content,
+            timestamp: m.timestamp,
+          })
+        );
+        setMessages(restoredMessages);
+        setStatus("idle");
+      } catch {
+        if (!shouldAcceptResponse(seq, requestSeqRef.current)) return;
+        setError(t(langRef.current, "error.sessionCreate"));
+        setStatus("error");
+      }
+    },
+    []
+  );
+
+  const deleteSessionById = useCallback(
+    async (targetId: string) => {
+      try {
+        const res = await fetch(
+          `/api/chat/history?id=${encodeURIComponent(targetId)}`,
+          { method: "DELETE" }
+        );
+        if (!res.ok) return;
+        setHistory((prev) => prev.filter((item) => item.id !== targetId));
+        if (sessionIdRef.current === targetId) {
+          persistSessionId(null);
+          await createFreshSession(langRef.current, caregiverRef.current);
+        }
+      } catch {
+        // Non-fatal
+      }
+    },
     [createFreshSession]
   );
 
-  // Strict-mode-safe single bootstrap
+  const bootstrapFromHeroHandoff = useCallback(
+    async (handoff: HeroHandoffPayload, initCaregiver: boolean) => {
+      abortControllerRef.current?.abort();
+      persistSessionId(null);
+
+      // Show the user's homepage prompt immediately on frame 1 with zero flash
+      // of the previous session or the welcome screen.
+      const msgId = nextId("user");
+      setLanguageState(handoff.language);
+      setCaregiverModeState(initCaregiver);
+      setFacts({});
+      setProvenance({});
+      setSchemes([]);
+      setPivots([]);
+      setNextQuestion(null);
+      setReadyForReview(false);
+      setUnseenResultChanges(0);
+      setError(null);
+      setMessages([
+        {
+          id: msgId,
+          role: "user",
+          content: handoff.text,
+          timestamp: new Date().toISOString(),
+        },
+      ]);
+      setStatus("sending");
+
+      const createSeq = ++requestSeqRef.current;
+      let newSessionId: string;
+      try {
+        const res = await fetch("/api/chat/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            language: handoff.language,
+            caregiverMode: initCaregiver,
+          }),
+        });
+        const json = (await res.json().catch(() => null)) as
+          | { ok: true; data: CopilotSessionPayload }
+          | { ok: false }
+          | null;
+
+        if (!shouldAcceptResponse(createSeq, requestSeqRef.current)) return;
+        if (!res.ok || !json || !json.ok) {
+          throw new Error("session_create_failed");
+        }
+
+        const data = json.data;
+        newSessionId = data.sessionId;
+        persistSessionId(newSessionId);
+        sessionIdRef.current = newSessionId;
+        setSessionId(newSessionId);
+        setLanguageState(data.language);
+        setCaregiverModeState(data.caregiverMode);
+        setFacts(data.seededFacts ?? {});
+        setProvenance(data.provenance ?? {});
+        setStarterChips(data.quickChips ?? []);
+        if (data.evaluationSnapshot?.schemes) {
+          setSchemes(data.evaluationSnapshot.schemes);
+        }
+        if (data.evaluationSnapshot?.pivots) {
+          setPivots(data.evaluationSnapshot.pivots);
+        }
+      } catch {
+        if (!shouldAcceptResponse(createSeq, requestSeqRef.current)) return;
+        setError(t(handoff.language, "error.sessionCreate"));
+        setMessages((prev) =>
+          prev.map((m) => (m.id === msgId ? { ...m, failed: true } : m))
+        );
+        lastFailedRef.current = {
+          type: "message",
+          text: handoff.text,
+          messageId: msgId,
+          detailLevel: handoff.detailLevel,
+        };
+        setStatus("error");
+        return;
+      }
+
+      // Immediately run Turn 1 inside the brand-new session
+      const turnSeq = ++requestSeqRef.current;
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+      try {
+        const res = await fetch("/api/chat/turn", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sessionId: newSessionId,
+            message: handoff.text,
+            detailLevel: handoff.detailLevel,
+          }),
+          signal: controller.signal,
+        });
+        const json = (await res.json().catch(() => null)) as
+          | { ok: true; data: CopilotTurnPayload }
+          | { ok: false }
+          | null;
+
+        if (!shouldAcceptResponse(turnSeq, requestSeqRef.current)) return;
+        if (!res.ok || !json || !json.ok) {
+          throw new Error(res.status === 429 ? "rate_limited" : "turn_failed");
+        }
+
+        const data = json.data;
+        const delta = countVerdictChanges(schemesRef.current, data.schemes);
+        if (delta > 0) setUnseenResultChanges((prev) => prev + delta);
+
+        setLanguageState(data.language);
+        setCaregiverModeState(data.caregiverMode);
+        setFacts(data.mergedFacts);
+        setProvenance(data.provenance);
+        setSchemes(data.schemes);
+        setPivots(data.pivots);
+        setNextQuestion(data.nextQuestion ?? null);
+        setReadyForReview(data.readyForReview);
+
+        const applied = data.appliedFacts ?? data.extractedFacts;
+        const factCount = Object.keys(applied).filter(
+          (k) => (applied as Record<string, unknown>)[k] !== undefined
+        ).length;
+        const eligibleCount = data.schemes.filter(
+          (s) => s.verdict === "ELIGIBLE"
+        ).length;
+        const needsConfirmation = data.needsConfirmation.map(
+          (item) =>
+            `${getFactLabel(data.language, item.fact)} ${formatFactValue(
+              data.language,
+              item.fact,
+              item.value
+            )}`
+        );
+        const assistantText =
+          data.assistantReply?.trim() ||
+          (data.nextQuestion
+            ? data.nextQuestion.prompt
+            : t(data.language, "chat.reviewReady"));
+
+        setMessages((prev) => [
+          ...prev.map((m) => (m.id === msgId ? { ...m, failed: false } : m)),
+          {
+            id: nextId("assistant"),
+            role: "assistant",
+            content: assistantText,
+            timestamp: new Date().toISOString(),
+            trace: {
+              extractedSummary: formatFactsSummaryList(data.language, applied),
+              factCount,
+              eligibleCount,
+              totalSchemes: data.schemes.length,
+              ...(needsConfirmation.length > 0 ? { needsConfirmation } : {}),
+              ...(data.extractionFailed ? { extractionFailed: true } : {}),
+            },
+            replyMode: data.replyMode,
+          },
+        ]);
+        setStatus("idle");
+        void refreshHistory();
+      } catch (err) {
+        if ((err as { name?: string })?.name === "AbortError") {
+          setStatus("idle");
+          return;
+        }
+        if (!shouldAcceptResponse(turnSeq, requestSeqRef.current)) return;
+        const isRateLimit =
+          err instanceof Error && err.message === "rate_limited";
+        setError(
+          t(
+            handoff.language,
+            isRateLimit ? "error.rateLimited" : "error.turnFailed"
+          )
+        );
+        setMessages((prev) =>
+          prev.map((m) => (m.id === msgId ? { ...m, failed: true } : m))
+        );
+        lastFailedRef.current = {
+          type: "message",
+          text: handoff.text,
+          messageId: msgId,
+          detailLevel: handoff.detailLevel,
+        };
+        setStatus("error");
+      }
+    },
+    [refreshHistory]
+  );
+
+  // Strict-mode-safe single bootstrap:
+  // If arriving from the homepage with a fresh prompt, ALWAYS spin up a new session.
   useEffect(() => {
     if (bootedRef.current) return;
     bootedRef.current = true;
     const initLang = readInitialLanguage();
     const initCaregiver = readInitialCaregiverMode();
-    setLanguageState(initLang);
-    setCaregiverModeState(initCaregiver);
+    const handoff = consumeHeroHandoff();
+
     void loadSchemeCatalog(false);
-    void resumeOrCreateSession(initLang, initCaregiver);
-  }, [loadSchemeCatalog, resumeOrCreateSession]);
+    void refreshHistory();
+
+    if (handoff) {
+      try {
+        window.localStorage.setItem(COPILOT_LANG_KEY, handoff.language);
+      } catch {
+        // Ignore storage errors
+      }
+      void bootstrapFromHeroHandoff(handoff, initCaregiver);
+    } else {
+      setLanguageState(initLang);
+      setCaregiverModeState(initCaregiver);
+      void resumeOrCreateSession(initLang, initCaregiver);
+    }
+  }, [
+    bootstrapFromHeroHandoff,
+    loadSchemeCatalog,
+    refreshHistory,
+    resumeOrCreateSession,
+  ]);
 
   const executeTurn = useCallback(
     async (
@@ -332,13 +655,17 @@ export function useCopilot(): UseCopilotResult {
         failedAction: FailedAction;
         optimisticMessageId?: string;
         appendAssistantReply: boolean;
-        appendSystemNote?: (data: CopilotTurnPayload) => string | null;
+        buildTrace?: (data: CopilotTurnPayload) => CopilotMessageTrace | undefined;
       }
     ) => {
       const currentSessionId = sessionIdRef.current;
       if (!currentSessionId) return;
 
       const seq = ++requestSeqRef.current;
+      abortControllerRef.current?.abort();
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+
       setStatus("sending");
       setError(null);
       lastFailedRef.current = null;
@@ -348,6 +675,7 @@ export function useCopilot(): UseCopilotResult {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ sessionId: currentSessionId, ...body }),
+          signal: controller.signal,
         });
 
         const json = (await res.json().catch(() => null)) as
@@ -393,25 +721,24 @@ export function useCopilot(): UseCopilotResult {
               )
             : [...prev];
 
-          const noteText = options.appendSystemNote?.(data);
-          if (noteText) {
-            next.push({
-              id: nextId("system"),
-              role: "system",
-              content: noteText,
-              timestamp: new Date().toISOString(),
-            });
-          }
-
           if (options.appendAssistantReply) {
-            const assistantText = data.nextQuestion
-              ? data.nextQuestion.prompt
-              : t(data.language, "chat.reviewReady");
+            const assistantText =
+              data.assistantReply?.trim() ||
+              (data.nextQuestion
+                ? data.nextQuestion.prompt
+                : t(data.language, "chat.reviewReady"));
+            const trace = options.buildTrace?.(data);
+            const eligibleSlugs = data.schemes
+              .filter((s) => s.verdict === "ELIGIBLE")
+              .map((s) => s.slug);
             next.push({
               id: nextId("assistant"),
               role: "assistant",
               content: assistantText,
               timestamp: new Date().toISOString(),
+              ...(trace ? { trace } : {}),
+              ...(eligibleSlugs.length > 0 ? { eligibleSlugs } : {}),
+              replyMode: data.replyMode,
             });
           }
 
@@ -419,7 +746,14 @@ export function useCopilot(): UseCopilotResult {
         });
 
         setStatus("idle");
+        void refreshHistory();
       } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          if (shouldAcceptResponse(seq, requestSeqRef.current)) {
+            setStatus("idle");
+          }
+          return;
+        }
         if (!shouldAcceptResponse(seq, requestSeqRef.current)) return;
         const isRateLimit =
           err instanceof Error && err.message === "rate_limited";
@@ -440,11 +774,11 @@ export function useCopilot(): UseCopilotResult {
         setStatus("error");
       }
     },
-    [createFreshSession]
+    [createFreshSession, refreshHistory]
   );
 
   const sendMessage = useCallback(
-    async (rawText: string) => {
+    async (rawText: string, detailLevel: "quick" | "deep" = "quick") => {
       const text = rawText.trim();
       if (!text || !sessionIdRef.current) return;
 
@@ -460,41 +794,39 @@ export function useCopilot(): UseCopilotResult {
       ]);
 
       await executeTurn(
-        { message: text },
+        { message: text, detailLevel },
         {
-          failedAction: { type: "message", text, messageId: msgId },
+          failedAction: { type: "message", text, messageId: msgId, detailLevel },
           optimisticMessageId: msgId,
           appendAssistantReply: true,
-          appendSystemNote: (data) => {
-            if (data.extractionFailed) {
-              return t(data.language, "chat.extractionWarning");
-            }
-            const summary = formatFactsSummaryList(
+          buildTrace: (data) => {
+            const applied = data.appliedFacts ?? data.extractedFacts;
+            const factCount = Object.keys(applied).filter(
+              (k) => (applied as Record<string, unknown>)[k] !== undefined
+            ).length;
+            const eligibleCount = data.schemes.filter(
+              (s) => s.verdict === "ELIGIBLE"
+            ).length;
+            const extractedSummary = formatFactsSummaryList(
               data.language,
-              data.appliedFacts ?? data.extractedFacts
+              applied
             );
-            const parts: string[] = [];
-            if (summary) {
-              parts.push(t(data.language, "chat.notedPrefix", { items: summary }));
-            }
-            if (data.needsConfirmation.length > 0) {
-              const confirmList = data.needsConfirmation
-                .map(
-                  (item) =>
-                    `${getFactLabel(data.language, item.fact)} ${formatFactValue(
-                      data.language,
-                      item.fact,
-                      item.value
-                    )}`
-                )
-                .join(", ");
-              parts.push(
-                t(data.language, "chat.needsConfirmationPrefix", {
-                  items: confirmList,
-                })
-              );
-            }
-            return parts.length > 0 ? parts.join(" · ") : null;
+            const needsConfirmation = data.needsConfirmation.map(
+              (item) =>
+                `${getFactLabel(data.language, item.fact)} ${formatFactValue(
+                  data.language,
+                  item.fact,
+                  item.value
+                )}`
+            );
+            return {
+              extractedSummary,
+              factCount,
+              eligibleCount,
+              totalSchemes: data.schemes.length,
+              ...(needsConfirmation.length > 0 ? { needsConfirmation } : {}),
+              ...(data.extractionFailed ? { extractionFailed: true } : {}),
+            };
           },
         }
       );
@@ -519,7 +851,7 @@ export function useCopilot(): UseCopilotResult {
       ]);
 
       await executeTurn(
-        { directFactPatch: { [fact]: value } },
+        { directFactPatch: { [fact]: value }, chipLabel: displayLabel },
         {
           failedAction: {
             type: "chip",
@@ -530,14 +862,21 @@ export function useCopilot(): UseCopilotResult {
           },
           optimisticMessageId: msgId,
           appendAssistantReply: true,
-          appendSystemNote: (data) =>
-            t(data.language, "chat.notedPrefix", {
-              items: `${getFactLabel(data.language, fact)} ${formatFactValue(
+          buildTrace: (data) => {
+            const eligibleCount = data.schemes.filter(
+              (s) => s.verdict === "ELIGIBLE"
+            ).length;
+            return {
+              extractedSummary: `${getFactLabel(data.language, fact)} ${formatFactValue(
                 data.language,
                 fact,
                 value
               )}`,
-            }),
+              factCount: 1,
+              eligibleCount,
+              totalSchemes: data.schemes.length,
+            };
+          },
         }
       );
     },
@@ -552,11 +891,16 @@ export function useCopilot(): UseCopilotResult {
         {
           failedAction: { type: "skip", fact },
           appendAssistantReply: true,
-          appendSystemNote: (data) =>
-            `${getFactLabel(data.language, fact)}: ${t(
+          buildTrace: (data) => ({
+            extractedSummary: `${getFactLabel(data.language, fact)}: ${t(
               data.language,
               "chat.skippedNote"
             )}`,
+            factCount: 0,
+            eligibleCount: data.schemes.filter((s) => s.verdict === "ELIGIBLE")
+              .length,
+            totalSchemes: data.schemes.length,
+          }),
         }
       );
     },
@@ -640,7 +984,7 @@ export function useCopilot(): UseCopilotResult {
     }
     if (failed.type === "message") {
       await executeTurn(
-        { message: failed.text },
+        { message: failed.text, detailLevel: failed.detailLevel ?? "quick" },
         {
           failedAction: failed,
           optimisticMessageId: failed.messageId,
@@ -649,7 +993,10 @@ export function useCopilot(): UseCopilotResult {
       );
     } else if (failed.type === "chip") {
       await executeTurn(
-        { directFactPatch: { [failed.fact]: failed.value } },
+        {
+          directFactPatch: { [failed.fact]: failed.value },
+          chipLabel: failed.label,
+        },
         {
           failedAction: failed,
           optimisticMessageId: failed.messageId,
@@ -675,7 +1022,15 @@ export function useCopilot(): UseCopilotResult {
     }
   }, [createFreshSession, editFact, executeTurn, removeFact, skipFact]);
 
+  const stopTurn = useCallback(() => {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    requestSeqRef.current += 1;
+    setStatus("idle");
+  }, []);
+
   const startNewSession = useCallback(async () => {
+    abortControllerRef.current?.abort();
     persistSessionId(null);
     await createFreshSession(langRef.current, caregiverRef.current);
   }, [createFreshSession]);
@@ -703,7 +1058,14 @@ export function useCopilot(): UseCopilotResult {
     error,
     unseenResultChanges,
     clearUnseenResultChanges,
+    history,
+    historyAuthenticated,
+    historyLoading,
+    refreshHistory,
+    loadSessionById,
+    deleteSessionById,
     sendMessage,
+    stopTurn,
     answerChip,
     skipFact,
     editFact,

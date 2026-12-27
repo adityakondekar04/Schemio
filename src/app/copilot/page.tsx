@@ -1,17 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   Check,
+  FileCheck2,
   Globe,
   LayoutDashboard,
   Moon,
-  RotateCcw,
+  PanelLeft,
+  PanelRight,
   Sun,
+  User,
   Users,
 } from "lucide-react";
 import { ChatPane } from "@/components/copilot/ChatPane";
+import { computeVerdictCounts } from "@/components/copilot/copilot-state";
+import { HistorySidebar } from "@/components/copilot/HistorySidebar";
 import { ResultsPane } from "@/components/copilot/ResultsPane";
 import { useCopilot } from "@/components/copilot/useCopilot";
 import { SchemioLogo } from "@/components/SchemioLogo";
@@ -31,28 +37,48 @@ const LANGUAGES: { code: Lang; short: string; native: string; english: string }[
 
 type MobileTab = "chat" | "results";
 
+const HISTORY_OPEN_KEY = "schemio-copilot-history-open";
+const DOSSIER_OPEN_KEY = "schemio-copilot-dossier-open";
+
 export default function CopilotPage() {
   const copilot = useCopilot();
+  const reduced = !!useReducedMotion();
   const [mobileTab, setMobileTab] = useState<MobileTab>("chat");
+  const [historyOpenDesktop, setHistoryOpenDesktop] = useState(true);
+  const [dossierOpenDesktop, setDossierOpenDesktop] = useState(true);
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const [highlightedSlug, setHighlightedSlug] = useState<string | null>(null);
   const [themePref, setThemePref] = useState<ThemePreference>("system");
   const [systemDark, setSystemDark] = useState(false);
   const [announcement, setAnnouncement] = useState("");
-  const langPopoverRef = useRef<HTMLDivElement>(null);
+
+  const langMenuRef = useRef<HTMLDivElement>(null);
+  const historyDrawerRef = useRef<HTMLDialogElement>(null);
   const chatTabRef = useRef<HTMLButtonElement>(null);
   const resultsTabRef = useRef<HTMLButtonElement>(null);
+  const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const activeTransitionRef = useRef<{ finished: Promise<void> } | null>(null);
 
   const lang = copilot.language;
   const currentLangItem =
-    LANGUAGES.find((l) => l.code === lang) ?? LANGUAGES[0];
+    LANGUAGES.find((l) => l.code === lang) ?? LANGUAGES[0]!;
   const isDarkRendered =
     themePref === "dark" || (themePref === "system" && systemDark);
+  const counts = computeVerdictCounts(copilot.schemes);
 
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
 
   useEffect(() => {
+    try {
+      const h = window.localStorage.getItem(HISTORY_OPEN_KEY);
+      if (h === "true" || h === "false") setHistoryOpenDesktop(h === "true");
+      const d = window.localStorage.getItem(DOSSIER_OPEN_KEY);
+      if (d === "true" || d === "false") setDossierOpenDesktop(d === "true");
+    } catch {
+      // Ignore storage errors
+    }
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
     setSystemDark(mq.matches);
     const initial = readStoredTheme();
@@ -61,6 +87,34 @@ export default function CopilotPage() {
     const onChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  // Close language dropdown on outside click or Escape
+  useEffect(() => {
+    if (!langMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        langMenuRef.current &&
+        !langMenuRef.current.contains(e.target as Node)
+      ) {
+        setLangMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLangMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [langMenuOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    };
   }, []);
 
   const handleThemeToggle = () => {
@@ -78,16 +132,59 @@ export default function CopilotPage() {
   };
 
   const handleLangSelect = (nextLang: Lang) => {
+    setLangMenuOpen(false);
     void copilot.setLanguage(nextLang);
-    const pop = langPopoverRef.current;
-    if (pop && typeof pop.hidePopover === "function") {
-      try {
-        pop.hidePopover();
-      } catch {
-        // Already hidden
-      }
+  };
+
+  const handleToggleHistory = () => {
+    if (
+      typeof window !== "undefined" &&
+      window.matchMedia("(min-width: 1280px)").matches
+    ) {
+      setHistoryOpenDesktop((prev) => {
+        const next = !prev;
+        try {
+          window.localStorage.setItem(HISTORY_OPEN_KEY, String(next));
+        } catch {
+          // Ignore storage errors
+        }
+        return next;
+      });
+    } else {
+      historyDrawerRef.current?.showModal();
     }
   };
+
+  const handleToggleDossier = () => {
+    setDossierOpenDesktop((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(DOSSIER_OPEN_KEY, String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const handleInspectScheme = useCallback((slug: string) => {
+    setDossierOpenDesktop(true);
+    setMobileTab("results");
+    copilot.clearUnseenResultChanges();
+    setHighlightedSlug(slug);
+
+    if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
+    highlightTimerRef.current = setTimeout(() => {
+      setHighlightedSlug((curr) => (curr === slug ? null : curr));
+    }, 2800);
+
+    requestAnimationFrame(() => {
+      const el = document.getElementById(`scheme-card-${slug}`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.focus({ preventScroll: true });
+    });
+  }, [copilot]);
 
   const selectMobileTab = (tab: MobileTab) => {
     setMobileTab(tab);
@@ -108,35 +205,70 @@ export default function CopilotPage() {
     }
   };
 
+  const historyProps = {
+    lang,
+    items: copilot.history,
+    activeSessionId: copilot.sessionId,
+    authenticated: copilot.historyAuthenticated,
+    loading: copilot.historyLoading,
+    onSelect: (id: string) => {
+      void copilot.loadSessionById(id);
+      historyDrawerRef.current?.close();
+      setMobileTab("chat");
+    },
+    onDelete: (id: string) => void copilot.deleteSessionById(id),
+    onNewChat: () => {
+      void copilot.startNewSession();
+      historyDrawerRef.current?.close();
+      setMobileTab("chat");
+    },
+  };
+
   return (
-    <div className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[var(--color-bg-base)]">
+    <motion.div
+      initial={reduced ? false : { opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: reduced ? 0 : 0.24, ease: [0.23, 1, 0.32, 1] }}
+      className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[var(--color-bg-base)]"
+    >
       <div role="status" aria-live="polite" className="sr-only">
         {announcement}
       </div>
 
-      {/* Co-Pilot Top Header */}
-      <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-base)] px-3 sm:px-5">
-        <div className="flex min-w-0 items-center gap-2.5">
+      {/* Minimal, Quiet Top Bar (consistent h-14 across /, /copilot, /profile) */}
+      <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-[var(--color-border-hairline)] bg-[var(--color-bg-base)] px-3 sm:px-4">
+        <div className="flex min-w-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleToggleHistory}
+            aria-label={t(lang, "history.toggle")}
+            title={t(lang, "history.toggle")}
+            className="schemio-btn grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-lg text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
+          >
+            <PanelLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          </button>
+
           <Link
             href="/"
             aria-label={t(lang, "copilot.backToHome")}
-            className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full text-[var(--color-text-heading)] no-underline"
+            className="inline-flex h-8 shrink-0 items-center gap-2 rounded-lg px-1.5 text-[var(--color-text-heading)] no-underline hover:bg-[var(--color-bg-surface-hover)]"
           >
-            <SchemioLogo className="h-6 w-6 shrink-0" />
-            <span className="hidden text-[1rem] font-semibold tracking-[-0.02em] sm:inline">
+            <SchemioLogo className="h-5 w-5 shrink-0" />
+            <span className="hidden text-[0.9375rem] font-semibold tracking-[-0.02em] sm:inline">
               {t(lang, "brand.name")}
             </span>
           </Link>
+
           <span
             aria-hidden="true"
-            className="hidden h-4 w-px bg-[var(--color-border-default)] sm:inline-block"
+            className="hidden h-3.5 w-px bg-[var(--color-border-subtle)] sm:inline-block"
           />
-          <h1 className="truncate text-[0.9375rem] font-semibold text-[var(--color-text-heading)]">
+          <h1 className="truncate px-1 text-[0.8125rem] font-medium text-[var(--color-text-secondary)]">
             {t(lang, "copilot.title")}
           </h1>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+        <div className="flex shrink-0 items-center gap-1">
           {/* Caregiver mode switch */}
           <button
             type="button"
@@ -144,60 +276,57 @@ export default function CopilotPage() {
             aria-checked={copilot.caregiverMode}
             title={t(lang, "copilot.caregiverHint")}
             onClick={() => void copilot.setCaregiverMode(!copilot.caregiverMode)}
-            className={`schemio-btn inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-[0.75rem] font-medium transition-colors sm:px-3 ${
+            className={`schemio-btn inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-[0.75rem] font-medium transition-colors ${
               copilot.caregiverMode
                 ? "border-[var(--color-accent-solid)] bg-[var(--color-accent-solid)] text-[var(--color-text-on-accent)]"
-                : "border-[var(--color-border-default)] bg-[var(--color-bg-surface)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
+                : "border-[var(--color-border-subtle)] bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
             }`}
           >
-            <Users className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <Users className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span className="hidden md:inline">
-              {t(lang, "copilot.caregiverLabel")}
-            </span>
-            <span className="md:hidden">
               {t(lang, "copilot.caregiverShort")}
             </span>
           </button>
 
-          {/* Language popover */}
-          <div className="relative">
+          {/* Rock-solid React Language Dropdown */}
+          <div ref={langMenuRef} className="relative">
             <button
               type="button"
-              popoverTarget="copilot-lang-popover"
-              popoverTargetAction="toggle"
+              aria-haspopup="menu"
+              aria-expanded={langMenuOpen}
               aria-label={`${t(lang, "copilot.languageLabel")}: ${currentLangItem.native}`}
-              className="schemio-btn inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-2.5 text-[0.75rem] font-medium text-[var(--color-text-heading)] hover:bg-[var(--color-bg-surface-hover)]"
+              onClick={() => setLangMenuOpen((prev) => !prev)}
+              className="schemio-btn inline-flex h-8 shrink-0 cursor-pointer items-center gap-1 rounded-full px-2.5 text-[0.75rem] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
             >
-              <Globe className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <Globe className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>{currentLangItem.short}</span>
             </button>
 
-            <div
-              ref={langPopoverRef}
-              id="copilot-lang-popover"
-              popover="auto"
-              className="schemio-lang-popover"
-            >
-              <div className="p-1.5">
+            {langMenuOpen && (
+              <div
+                role="menu"
+                className="absolute end-0 top-full z-50 mt-1.5 w-44 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-elevated)] p-1 shadow-[var(--shadow-popover)]"
+              >
                 {LANGUAGES.map((item) => {
                   const active = lang === item.code;
                   return (
                     <button
                       key={item.code}
                       type="button"
+                      role="menuitemradio"
+                      aria-checked={active}
                       onClick={() => handleLangSelect(item.code)}
-                      aria-pressed={active}
-                      className={`schemio-btn flex min-h-10 w-full cursor-pointer items-center justify-between gap-4 rounded-xl px-3 py-2 text-start text-[0.875rem] ${
+                      className={`schemio-btn flex min-h-9 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2.5 py-1.5 text-start text-[0.8125rem] ${
                         active
                           ? "bg-[var(--color-accent-solid)] font-semibold text-[var(--color-text-on-accent)]"
                           : "font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-bg-surface-hover)]"
                       }`}
                     >
-                      <span className="flex items-baseline gap-2">
+                      <span className="flex items-baseline gap-1.5">
                         <span>{item.native}</span>
                         {item.native !== item.english && (
                           <span
-                            className={`text-[0.75rem] ${
+                            className={`text-[0.6875rem] ${
                               active ? "opacity-80" : "text-[var(--color-text-secondary)]"
                             }`}
                           >
@@ -205,12 +334,12 @@ export default function CopilotPage() {
                           </span>
                         )}
                       </span>
-                      {active && <Check className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                      {active && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                     </button>
                   );
                 })}
               </div>
-            </div>
+            )}
           </div>
 
           {/* Theme toggle */}
@@ -221,36 +350,66 @@ export default function CopilotPage() {
               lang,
               isDarkRendered ? "copilot.themeToLight" : "copilot.themeToDark"
             )}
-            className="schemio-btn grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] text-[var(--color-text-heading)] hover:bg-[var(--color-bg-surface-hover)]"
+            className="schemio-btn grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
           >
             {isDarkRendered ? (
-              <Sun className="h-4 w-4" aria-hidden="true" />
+              <Sun className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             ) : (
-              <Moon className="h-4 w-4" aria-hidden="true" />
+              <Moon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
             )}
           </button>
 
-          {/* New session reset */}
-          <button
-            type="button"
-            onClick={() => void copilot.startNewSession()}
-            aria-label={t(lang, "copilot.newChat")}
-            title={t(lang, "copilot.newChat")}
-            className="schemio-btn grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-full border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
+          {/* Profile link */}
+          <Link
+            href="/profile"
+            aria-label={t(lang, "copilot.profileLink")}
+            title={t(lang, "copilot.profileLink")}
+            className="schemio-btn grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--color-text-secondary)] no-underline hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
           >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+            <User className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+          </Link>
 
-          {/* Link to Dashboard */}
+          {/* Dashboard link */}
           <Link
             href="/dashboard"
-            className="schemio-btn inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-2.5 text-[0.75rem] font-medium text-[var(--color-text-heading)] no-underline hover:bg-[var(--color-bg-surface-hover)] sm:px-3"
+            aria-label={t(lang, "copilot.dashboardLink")}
+            title={t(lang, "copilot.dashboardLink")}
+            className="schemio-btn grid h-8 w-8 shrink-0 place-items-center rounded-full text-[var(--color-text-secondary)] no-underline hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
           >
-            <LayoutDashboard className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span className="hidden sm:inline">
-              {t(lang, "copilot.dashboardLink")}
-            </span>
+            <LayoutDashboard className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
           </Link>
+
+          {/* Desktop Right Dossier Toggle Pill (lg+) */}
+          <button
+            type="button"
+            aria-pressed={dossierOpenDesktop}
+            aria-label={t(lang, "dossier.toggle")}
+            title={t(lang, "dossier.toggle")}
+            onClick={handleToggleDossier}
+            className={`schemio-btn ms-0.5 hidden h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-[0.75rem] font-medium transition-colors lg:inline-flex ${
+              dossierOpenDesktop
+                ? "border-[var(--color-border-default)] bg-[var(--color-bg-elevated)] text-[var(--color-text-heading)]"
+                : "border-[var(--color-border-subtle)] bg-transparent text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
+            }`}
+          >
+            {counts.eligible > 0 ? (
+              <>
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full bg-[var(--color-badge-eligible-text)]"
+                />
+                <span className="tabular-nums">
+                  {t(lang, "history.eligibleBadge", { count: counts.eligible })}
+                </span>
+              </>
+            ) : (
+              <>
+                <FileCheck2 className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span className="hidden xl:inline">{t(lang, "tabs.results")}</span>
+              </>
+            )}
+            <PanelRight className="h-3.5 w-3.5 shrink-0 opacity-70" strokeWidth={1.75} aria-hidden="true" />
+          </button>
         </div>
       </header>
 
@@ -258,7 +417,7 @@ export default function CopilotPage() {
       <div
         role="tablist"
         aria-label={t(lang, "tabs.label")}
-        className="grid shrink-0 grid-cols-2 border-b border-[var(--color-border-subtle)] bg-[var(--color-bg-base)] p-1.5 lg:hidden"
+        className="grid shrink-0 grid-cols-2 border-b border-[var(--color-border-hairline)] bg-[var(--color-bg-base)] p-1.5 lg:hidden"
       >
         <button
           ref={chatTabRef}
@@ -270,9 +429,9 @@ export default function CopilotPage() {
           tabIndex={mobileTab === "chat" ? 0 : -1}
           onClick={() => selectMobileTab("chat")}
           onKeyDown={(e) => handleTabKeyDown(e, "chat")}
-          className={`schemio-btn min-h-10 cursor-pointer rounded-xl text-[0.875rem] font-semibold transition-colors ${
+          className={`schemio-btn min-h-9 cursor-pointer rounded-lg text-[0.8125rem] font-semibold transition-colors ${
             mobileTab === "chat"
-              ? "bg-[var(--color-accent-solid)] text-[var(--color-text-on-accent)]"
+              ? "bg-[var(--color-bg-elevated)] text-[var(--color-text-heading)] shadow-[var(--shadow-dash-surface)]"
               : "text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)]"
           }`}
         >
@@ -288,9 +447,9 @@ export default function CopilotPage() {
           tabIndex={mobileTab === "results" ? 0 : -1}
           onClick={() => selectMobileTab("results")}
           onKeyDown={(e) => handleTabKeyDown(e, "results")}
-          className={`schemio-btn inline-flex min-h-10 cursor-pointer items-center justify-center gap-2 rounded-xl text-[0.875rem] font-semibold transition-colors ${
+          className={`schemio-btn inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-lg text-[0.8125rem] font-semibold transition-colors ${
             mobileTab === "results"
-              ? "bg-[var(--color-accent-solid)] text-[var(--color-text-on-accent)]"
+              ? "bg-[var(--color-bg-elevated)] text-[var(--color-text-heading)] shadow-[var(--shadow-dash-surface)]"
               : "text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)]"
           }`}
         >
@@ -308,59 +467,104 @@ export default function CopilotPage() {
         </button>
       </div>
 
-      {/* Main Split-Screen Workspace */}
-      <main
-        id="main-content"
-        className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[minmax(360px,5fr)_7fr]"
-      >
-        <div
-          id="copilot-panel-chat"
-          role="tabpanel"
-          aria-labelledby="copilot-tab-chat"
-          className={`h-full min-h-0 lg:block ${mobileTab === "chat" ? "block" : "hidden"}`}
+      {/* Main 3-Pane Adaptive Workspace with smooth animated rails */}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        {/* Smoothly Collapsible Desktop History Rail (xl+) */}
+        <aside
+          aria-label={t(lang, "history.toggle")}
+          aria-hidden={!historyOpenDesktop}
+          className={`hidden h-full shrink-0 overflow-hidden transition-[width,opacity,border-color] duration-200 ease-[var(--ease-drawer)] xl:block ${
+            historyOpenDesktop
+              ? "w-[244px] border-e border-[var(--color-border-hairline)] opacity-100"
+              : "pointer-events-none w-0 border-e border-transparent opacity-0"
+          }`}
         >
-          <ChatPane
-            sessionId={copilot.sessionId}
-            lang={lang}
-            messages={copilot.messages}
-            nextQuestion={copilot.nextQuestion}
-            starterChips={copilot.starterChips}
-            status={copilot.status}
-            error={copilot.error}
-            onSendMessage={copilot.sendMessage}
-            onAnswerChip={copilot.answerChip}
-            onSkipFact={copilot.skipFact}
-            onRetry={copilot.retry}
-            onLanguageHint={copilot.setLanguage}
-            onAnnounce={setAnnouncement}
-          />
-        </div>
+          <div className="h-full w-[244px]">
+            <HistorySidebar {...historyProps} />
+          </div>
+        </aside>
 
-        <div
-          id="copilot-panel-results"
-          role="tabpanel"
-          aria-labelledby="copilot-tab-results"
-          className={`h-full min-h-0 lg:block ${mobileTab === "results" ? "block" : "hidden"}`}
-        >
-          <ResultsPane
-            lang={lang}
-            facts={copilot.facts}
-            provenance={copilot.provenance}
-            schemes={copilot.schemes}
-            catalog={copilot.schemeCatalog}
-            schemesLoading={copilot.schemesLoading}
-            schemesError={copilot.schemesError}
-            pivots={copilot.pivots}
-            starterChips={copilot.starterChips}
-            readyForReview={copilot.readyForReview}
-            busy={copilot.status === "sending" || copilot.status === "booting"}
-            onEditFact={copilot.editFact}
-            onRemoveFact={copilot.removeFact}
-            onStarterSelect={copilot.sendMessage}
-            onReloadSchemes={copilot.reloadSchemes}
-          />
-        </div>
-      </main>
-    </div>
+        {/* Center Chat + Smoothly Collapsible Right Eligibility Dossier */}
+        <main id="main-content" className="flex min-h-0 min-w-0 flex-1">
+          <div
+            id="copilot-panel-chat"
+            role="tabpanel"
+            aria-labelledby="copilot-tab-chat"
+            className={`h-full min-h-0 min-w-0 flex-1 lg:block ${
+              mobileTab === "chat" ? "block" : "hidden"
+            }`}
+          >
+            <ChatPane
+              sessionId={copilot.sessionId}
+              lang={lang}
+              messages={copilot.messages}
+              facts={copilot.facts}
+              catalog={copilot.schemeCatalog}
+              nextQuestion={copilot.nextQuestion}
+              starterChips={copilot.starterChips}
+              status={copilot.status}
+              error={copilot.error}
+              onSendMessage={copilot.sendMessage}
+              onStopTurn={copilot.stopTurn}
+              onAnswerChip={copilot.answerChip}
+              onSkipFact={copilot.skipFact}
+              onRetry={copilot.retry}
+              onInspectScheme={handleInspectScheme}
+              onAnnounce={setAnnouncement}
+            />
+          </div>
+
+          <div
+            id="copilot-panel-results"
+            role="tabpanel"
+            aria-labelledby="copilot-tab-results"
+            className={`h-full min-h-0 shrink-0 overflow-hidden transition-[width,opacity,border-color] duration-200 ease-[var(--ease-drawer)] ${
+              mobileTab === "results" ? "block w-full" : "hidden"
+            } lg:block ${
+              dossierOpenDesktop
+                ? "lg:w-[390px] lg:border-s lg:border-[var(--color-border-hairline)] lg:opacity-100 xl:w-[420px]"
+                : "lg:pointer-events-none lg:w-0 lg:border-s lg:border-transparent lg:opacity-0"
+            }`}
+          >
+            <div className="h-full w-full lg:w-[390px] xl:w-[420px]">
+              <ResultsPane
+                lang={lang}
+                facts={copilot.facts}
+                provenance={copilot.provenance}
+                schemes={copilot.schemes}
+                catalog={copilot.schemeCatalog}
+                schemesLoading={copilot.schemesLoading}
+                schemesError={copilot.schemesError}
+                pivots={copilot.pivots}
+                readyForReview={copilot.readyForReview}
+                busy={copilot.status === "sending" || copilot.status === "booting"}
+                highlightedSlug={highlightedSlug}
+                onInspectScheme={handleInspectScheme}
+                onEditFact={copilot.editFact}
+                onRemoveFact={copilot.removeFact}
+                onReloadSchemes={copilot.reloadSchemes}
+              />
+            </div>
+          </div>
+        </main>
+      </div>
+
+      {/* Mobile / Tablet Slide-Over History Drawer */}
+      <dialog
+        ref={historyDrawerRef}
+        aria-label={t(lang, "history.toggle")}
+        onClick={(e) => {
+          if (e.target === historyDrawerRef.current) {
+            historyDrawerRef.current?.close();
+          }
+        }}
+        className="schemio-drawer schemio-drawer-left p-0"
+      >
+        <HistorySidebar
+          {...historyProps}
+          onClose={() => historyDrawerRef.current?.close()}
+        />
+      </dialog>
+    </motion.div>
   );
 }

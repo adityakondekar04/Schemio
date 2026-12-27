@@ -5,6 +5,8 @@ import {
   computeVerdictCounts,
   countVerdictChanges,
   formatFactsSummaryList,
+  formatRestoredMessageContent,
+  groupHistoryByDate,
   shouldAcceptResponse,
   sortSchemesByVerdict,
 } from "./copilot-state";
@@ -93,5 +95,39 @@ describe("copilot-state helpers", () => {
     );
     expect(canProceedToReview(true, [])).toBe(true);
     expect(canProceedToReview(false, [makeEval("a", "ELIGIBLE")])).toBe(true);
+  });
+
+  it("groups chat history sessions into today, yesterday, and earlier", () => {
+    const now = new Date("2026-12-27T15:00:00.000Z");
+    const mk = (id: string, updatedAt: string) => ({
+      id,
+      title: id,
+      language: "en" as const,
+      caregiverMode: false,
+      status: "active",
+      factsCount: 2,
+      messageCount: 4,
+      eligibleCount: 1,
+      needsInfoCount: 1,
+      createdAt: updatedAt,
+      updatedAt,
+    });
+    const groups = groupHistoryByDate(
+      [
+        mk("t1", "2026-12-27T10:00:00.000Z"),
+        mk("y1", "2026-12-26T18:00:00.000Z"),
+        mk("e1", "2026-12-20T09:00:00.000Z"),
+      ],
+      now
+    );
+    expect(groups.map((g) => g.key)).toEqual(["today", "yesterday", "earlier"]);
+    expect(groups[0]?.items[0]?.id).toBe("t1");
+  });
+
+  it("cleans legacy [Updated facts: ...] user messages on session restore", () => {
+    expect(
+      formatRestoredMessageContent("en", "[Updated facts: disability_percentage, age]")
+    ).toBe("Disability %, Age");
+    expect(formatRestoredMessageContent("en", "80% or more")).toBe("80% or more");
   });
 });

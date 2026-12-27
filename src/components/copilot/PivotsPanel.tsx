@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRightLeft } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { PivotRecommendation } from "@/lib/engine";
 import { t, type Lang } from "@/lib/i18n";
 import { getLocalizedSchemeName } from "@/lib/schemes/client";
@@ -31,31 +31,24 @@ export function PivotsPanel({
   return (
     <section
       aria-labelledby="pivots-panel-heading"
-      className="space-y-2.5 rounded-2xl border border-[var(--color-accent-solid)]/30 bg-[var(--color-accent-solid)]/5 p-3.5"
+      className="space-y-2 rounded-xl border border-[var(--color-border-subtle)] border-s-2 border-s-[var(--color-accent-solid)] bg-[var(--color-bg-elevated)] p-3.5"
     >
       <h2
         id="pivots-panel-heading"
-        className="inline-flex items-center gap-1.5 text-[0.8125rem] font-semibold text-[var(--color-text-heading)]"
+        className="text-[0.75rem] font-semibold text-[var(--color-text-heading)]"
       >
-        <ArrowRightLeft
-          className="h-3.5 w-3.5 shrink-0 text-[var(--color-accent-solid)]"
-          aria-hidden="true"
-        />
-        <span>{t(lang, "pivots.heading")}</span>
+        {t(lang, "pivots.heading")}
       </h2>
-      <ul className="space-y-2">
+      <ul className="space-y-2.5">
         {actionable.map((pivot) => {
           const fromName = nameOf(pivot.from);
           const clause = pivot.reason.predicate.citation.clauseId;
-          const primaryAlt = pivot.alternatives[0];
+          const primaryAlt = pivot.alternatives[0]!;
           const toName = nameOf(primaryAlt.slug);
 
           return (
-            <li
-              key={pivot.from}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-3 py-2 text-[0.8125rem]"
-            >
-              <p className="min-w-0 flex-1 leading-[1.45] text-[var(--color-text-primary)]">
+            <li key={pivot.from} className="space-y-1.5 text-[0.75rem]">
+              <p className="leading-[1.45] text-[var(--color-text-secondary)]">
                 {t(lang, "pivots.message", {
                   from: fromName,
                   clause,
@@ -68,9 +61,10 @@ export function PivotsPanel({
                     key={alt.slug}
                     type="button"
                     onClick={() => onJumpToScheme(alt.slug)}
-                    className="schemio-btn inline-flex min-h-8 cursor-pointer items-center rounded-full border border-[var(--color-accent-solid)]/40 bg-[var(--color-bg-base)] px-2.5 text-[0.75rem] font-semibold text-[var(--color-accent-solid)] hover:bg-[var(--color-accent-solid)] hover:text-[var(--color-text-on-accent)]"
+                    className="schemio-btn inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-full border border-[var(--color-border-default)] bg-[var(--color-bg-base)] px-2.5 text-[0.75rem] font-medium text-[var(--color-text-heading)] transition-colors hover:border-[var(--color-accent-solid)] hover:text-[var(--color-accent-solid)]"
                   >
-                    {t(lang, "pivots.viewScheme", { scheme: nameOf(alt.slug) })}
+                    <span>{nameOf(alt.slug)}</span>
+                    <ArrowRight className="h-3 w-3 shrink-0" aria-hidden="true" />
                   </button>
                 ))}
               </div>

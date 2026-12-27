@@ -25,6 +25,15 @@ export interface CopilotNextQuestion {
   why: string;
 }
 
+export interface CopilotMessageTrace {
+  extractedSummary: string;
+  factCount: number;
+  eligibleCount: number;
+  totalSchemes: number;
+  needsConfirmation?: string[];
+  extractionFailed?: boolean;
+}
+
 export interface CopilotMessage {
   id: string;
   role: "user" | "assistant" | "system";
@@ -32,6 +41,32 @@ export interface CopilotMessage {
   timestamp: string;
   /** Present on error-retained user messages to enable one-click retry. */
   failed?: boolean;
+  /** Quiet expandable rule-engine trace attached to assistant turns. */
+  trace?: CopilotMessageTrace;
+  /** Clickable eligible scheme slugs surfaced inline beneath assistant prose. */
+  eligibleSlugs?: string[];
+  replyMode?: "qwen" | "deterministic";
+}
+
+export interface CopilotHistoryItem {
+  id: string;
+  title: string;
+  language: Lang;
+  caregiverMode: boolean;
+  status: string;
+  factsCount: number;
+  messageCount: number;
+  eligibleCount: number;
+  needsInfoCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type HistoryGroupKey = "today" | "yesterday" | "earlier";
+
+export interface HistoryGroup {
+  key: HistoryGroupKey;
+  items: CopilotHistoryItem[];
 }
 
 export interface CopilotVerdictCounts {
@@ -79,6 +114,8 @@ export interface CopilotTurnPayload {
   needsConfirmation: { fact: FactKey; value: unknown; confidence?: number }[];
   extractionFailed: boolean;
   readyForReview: boolean;
+  assistantReply?: string;
+  replyMode?: "qwen" | "deterministic";
   mode: "qwen" | "mock";
 }
 
@@ -167,6 +204,50 @@ export function canProceedToReview(
   schemes: readonly SchemeEvaluation[]
 ): boolean {
   return readyForReview || schemes.some((s) => s.verdict === "ELIGIBLE");
+}
+
+/** Groups chat history items into Today / Yesterday / Earlier buckets. */
+export function groupHistoryByDate(
+  items: readonly CopilotHistoryItem[],
+  now: Date = new Date()
+): HistoryGroup[] {
+  const startOfToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate()
+  ).getTime();
+  const startOfYesterday = startOfToday - 24 * 60 * 60 * 1000;
+
+  const today: CopilotHistoryItem[] = [];
+  const yesterday: CopilotHistoryItem[] = [];
+  const earlier: CopilotHistoryItem[] = [];
+
+  for (const item of items) {
+    const ts = new Date(item.updatedAt).getTime();
+    if (ts >= startOfToday) today.push(item);
+    else if (ts >= startOfYesterday) yesterday.push(item);
+    else earlier.push(item);
+  }
+
+  const groups: HistoryGroup[] = [];
+  if (today.length > 0) groups.push({ key: "today", items: today });
+  if (yesterday.length > 0) groups.push({ key: "yesterday", items: yesterday });
+  if (earlier.length > 0) groups.push({ key: "earlier", items: earlier });
+  return groups;
+}
+
+/** Cleans legacy `[Updated facts: foo, bar]` strings from older sessions. */
+export function formatRestoredMessageContent(
+  lang: Lang,
+  rawContent: string
+): string {
+  const match = /^\[Updated facts:\s*(.+?)\]$/.exec(rawContent.trim());
+  if (!match) return rawContent;
+  const labels = match[1]!
+    .split(",")
+    .map((k) => getFactLabel(lang, k.trim()))
+    .filter(Boolean);
+  return labels.length > 0 ? labels.join(", ") : rawContent;
 }
 
 /** Creates a stable client-side message id without relying on crypto.randomUUID in older contexts. */
