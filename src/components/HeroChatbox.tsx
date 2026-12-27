@@ -1,13 +1,15 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Mic, Square } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import {
   PromptBox,
   type PromptBoxStatus,
   type PromptEffort,
 } from "@/components/ui/prompt-box";
+import type { RecorderState } from "@/lib/voice/recorder-core";
+import { VoiceMicButton } from "./VoiceMicButton";
 
 export type HeroLanguage = "en" | "hi" | "mr";
 
@@ -18,7 +20,11 @@ interface ChatboxCopy {
   efforts: PromptEffort[];
   micStartLabel: string;
   micStopLabel: string;
+  micProcessingLabel: string;
+  micUnavailableLabel: string;
   listeningHint: string;
+  processingHint: string;
+  capturedHint: string;
   submittedNotice: (text: string, effortLabel: string) => string;
 }
 
@@ -38,7 +44,11 @@ const CHATBOX_COPY: Record<HeroLanguage, ChatboxCopy> = {
     ],
     micStartLabel: "Speak in English, Hindi, or Marathi",
     micStopLabel: "Stop voice recording",
+    micProcessingLabel: "Processing voice… click to cancel",
+    micUnavailableLabel: "Voice input unavailable — configure SARVAM_API_KEY",
     listeningHint: "Listening… tap stop when done",
+    processingHint: "Processing…",
+    capturedHint: "Voice captured",
     submittedNotice: (text, effortLabel) =>
       `${effortLabel}: “${text.slice(0, 72)}${text.length > 72 ? "…" : ""}”`,
   },
@@ -57,7 +67,11 @@ const CHATBOX_COPY: Record<HeroLanguage, ChatboxCopy> = {
     ],
     micStartLabel: "हिंदी, मराठी या अंग्रेज़ी में बोलें",
     micStopLabel: "वॉइस रिकॉर्डिंग रोकें",
+    micProcessingLabel: "आवाज़ प्रोसेस हो रही है… रद्द करने के लिए दबाएं",
+    micUnavailableLabel: "वॉइस इनपुट उपलब्ध नहीं है — SARVAM_API_KEY जोड़ें",
     listeningHint: "सुन रहा है… बोलने के बाद रोकें",
+    processingHint: "प्रोसेस हो रहा है…",
+    capturedHint: "आवाज़ दर्ज की गई",
     submittedNotice: (text, effortLabel) =>
       `${effortLabel}: “${text.slice(0, 64)}${text.length > 64 ? "…" : ""}”`,
   },
@@ -76,13 +90,22 @@ const CHATBOX_COPY: Record<HeroLanguage, ChatboxCopy> = {
     ],
     micStartLabel: "मराठी, हिंदी किंवा इंग्रजीत बोला",
     micStopLabel: "व्हॉइस रेकॉर्डिंग थांबवा",
+    micProcessingLabel: "आवाज तपासत आहे… रद्द करण्यासाठी दाबा",
+    micUnavailableLabel: "व्हॉइस इनपुट उपलब्ध नाही — SARVAM_API_KEY जोडा",
     listeningHint: "ऐकत आहे… बोलून झाल्यावर थांबवा",
+    processingHint: "प्रक्रिया सुरू…",
+    capturedHint: "आवाज नोंदवला",
     submittedNotice: (text, effortLabel) =>
       `${effortLabel}: “${text.slice(0, 64)}${text.length > 64 ? "…" : ""}”`,
   },
 };
 
 const MIC_SPRING = { type: "spring", duration: 0.35, bounce: 0.15 } as const;
+const LANG_TO_BCP47: Record<HeroLanguage, string> = {
+  en: "en-IN",
+  hi: "hi-IN",
+  mr: "mr-IN",
+};
 
 interface HeroChatboxProps {
   lang: HeroLanguage;
@@ -93,7 +116,9 @@ export function HeroChatbox({ lang, onAnnounce }: HeroChatboxProps) {
   const reduced = !!useReducedMotion();
   const [value, setValue] = useState("");
   const [status, setStatus] = useState<PromptBoxStatus>("idle");
-  const [isListening, setIsListening] = useState(false);
+  const [micState, setMicState] = useState<RecorderState>("idle");
+  const [micLevel, setMicLevel] = useState(0);
+  const [micError, setMicError] = useState<string | null>(null);
   const [submittedPreview, setSubmittedPreview] = useState<string | null>(null);
   const timerRef = useRef<number | null>(null);
 
@@ -108,7 +133,6 @@ export function HeroChatbox({ lang, onAnnounce }: HeroChatboxProps) {
   }, []);
 
   const handleSubmit = (prompt: string, effort: PromptEffort) => {
-    setIsListening(false);
     setStatus("streaming");
     const notice = copy.submittedNotice(prompt, effort.label);
     setSubmittedPreview(notice);
@@ -132,15 +156,35 @@ export function HeroChatbox({ lang, onAnnounce }: HeroChatboxProps) {
     onAnnounce("Eligibility check stopped");
   };
 
-  const handleMicToggle = () => {
-    const next = !isListening;
-    setIsListening(next);
-    onAnnounce(next ? copy.listeningHint : "Voice recording stopped");
-  };
+  const handleTranscript = useCallback((transcript: string) => {
+    const clean = transcript.trim();
+    if (!clean) return;
+    // Append with a space so users can review or edit before submitting
+    setValue((prev) => {
+      const base = prev.trimEnd();
+      return base ? `${base} ${clean}` : clean;
+    });
+    setMicError(null);
+  }, []);
+
+  const handleMicStateChange = useCallback(
+    (nextState: RecorderState, nextLevel: number, nextError: string | null) => {
+      setMicState(nextState);
+      setMicLevel(nextLevel);
+      setMicError(nextError);
+    },
+    []
+  );
+
+  const isRecording = micState === "recording" || micState === "requesting";
+  const isProcessing = micState === "processing";
+
+  // Drive the 3-bar level meter directly from Web Audio RMS energy (no fake animation)
+  const barMultipliers = [0.72, 1, 0.8];
 
   const listeningIndicator = (
     <AnimatePresence initial={false} mode="popLayout">
-      {isListening && (
+      {isRecording && (
         <motion.div
           key="listening"
           initial={reduced ? { opacity: 0 } : { opacity: 0, x: -6 }}
@@ -153,89 +197,57 @@ export function HeroChatbox({ lang, onAnnounce }: HeroChatboxProps) {
             aria-hidden="true"
             className="flex h-3 items-center gap-[2px] text-[var(--color-text-error)]"
           >
-            {[0, 1, 2].map((bar) => (
-              <motion.span
-                key={bar}
-                className="w-[2.5px] origin-center rounded-full bg-current"
-                style={{ height: 10 }}
-                animate={
-                  reduced
-                    ? { scaleY: 0.65 }
-                    : { scaleY: [0.35, 1, 0.45, 0.85, 0.35] }
-                }
-                transition={
-                  reduced
-                    ? { duration: 0 }
-                    : {
-                        duration: 0.9,
-                        repeat: Infinity,
-                        ease: "easeInOut",
-                        delay: bar * 0.14,
-                      }
-                }
-              />
-            ))}
+            {barMultipliers.map((mult, bar) => {
+              const scaleY = reduced
+                ? 0.65
+                : Math.min(1, Math.max(0.28, 0.28 + micLevel * 0.72 * mult));
+              return (
+                <span
+                  key={bar}
+                  className="w-[2.5px] origin-center rounded-full bg-current transition-transform duration-75"
+                  style={{ height: 10, transform: `scaleY(${scaleY})` }}
+                />
+              );
+            })}
           </span>
           <span className="truncate">{copy.listeningHint}</span>
+        </motion.div>
+      )}
+      {isProcessing && (
+        <motion.div
+          key="processing"
+          initial={reduced ? { opacity: 0 } : { opacity: 0, x: -6 }}
+          animate={reduced ? { opacity: 1 } : { opacity: 1, x: 0 }}
+          exit={reduced ? { opacity: 0 } : { opacity: 0, x: -6 }}
+          transition={reduced ? { duration: 0.15 } : MIC_SPRING}
+          className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-[var(--color-bg-surface-hover)] px-2.5 py-1 text-[0.75rem] font-medium text-[var(--color-text-heading)]"
+        >
+          <Loader2
+            className={`h-3 w-3 shrink-0 ${reduced ? "" : "animate-spin"}`}
+            aria-hidden="true"
+          />
+          <span className="truncate">{copy.processingHint}</span>
         </motion.div>
       )}
     </AnimatePresence>
   );
 
   const micButton = (
-    <button
-      type="button"
-      onClick={handleMicToggle}
-      aria-pressed={isListening}
-      aria-label={isListening ? copy.micStopLabel : copy.micStartLabel}
-      className={`schemio-btn relative inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus-ring)]/40 ${
-        isListening
-          ? "bg-[var(--color-text-error)] text-white"
-          : "text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
-      }`}
-    >
-      {isListening && !reduced && (
-        <motion.span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-full border border-[var(--color-text-error)]"
-          initial={{ scale: 1, opacity: 0.65 }}
-          animate={{ scale: 1.45, opacity: 0 }}
-          transition={{ duration: 1.25, repeat: Infinity, ease: "easeOut" }}
-        />
-      )}
-      <AnimatePresence initial={false} mode="wait">
-        {isListening ? (
-          <motion.span
-            key="stop"
-            initial={reduced ? { opacity: 0 } : { scale: 0.65, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={reduced ? { opacity: 0 } : { scale: 0.65, opacity: 0 }}
-            transition={{ duration: 0.16 }}
-            className="flex items-center justify-center"
-          >
-            <Square
-              className="h-3.5 w-3.5 shrink-0 fill-current"
-              aria-hidden="true"
-            />
-          </motion.span>
-        ) : (
-          <motion.span
-            key="mic"
-            initial={reduced ? { opacity: 0 } : { scale: 0.65, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={reduced ? { opacity: 0 } : { scale: 0.65, opacity: 0 }}
-            transition={{ duration: 0.16 }}
-            className="flex items-center justify-center"
-          >
-            <Mic
-              className="h-[17px] w-[17px] shrink-0"
-              strokeWidth={1.85}
-              aria-hidden="true"
-            />
-          </motion.span>
-        )}
-      </AnimatePresence>
-    </button>
+    <VoiceMicButton
+      language={LANG_TO_BCP47[lang]}
+      onTranscript={handleTranscript}
+      onAnnounce={onAnnounce}
+      onStateChange={handleMicStateChange}
+      labels={{
+        start: copy.micStartLabel,
+        stop: copy.micStopLabel,
+        processing: copy.micProcessingLabel,
+        unavailable: copy.micUnavailableLabel,
+        listeningAnnounce: copy.listeningHint,
+        processingAnnounce: copy.processingHint,
+        capturedAnnounce: copy.capturedHint,
+      }}
+    />
   );
 
   return (
@@ -257,6 +269,15 @@ export function HeroChatbox({ lang, onAnnounce }: HeroChatboxProps) {
         }}
         className="w-full"
       />
+
+      {micError && (
+        <p
+          role="alert"
+          className="mt-2.5 rounded-xl border border-[var(--color-text-error)]/30 bg-[var(--color-text-error)]/10 px-4 py-2 text-center text-[0.8125rem] font-medium text-[var(--color-text-error)] backdrop-blur-md"
+        >
+          {micError}
+        </p>
+      )}
 
       {submittedPreview && (
         <p className="mt-3 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface-muted)] px-4 py-2 text-center text-[0.8125rem] font-medium text-[var(--color-text-primary)] backdrop-blur-md">
