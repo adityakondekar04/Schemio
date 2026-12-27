@@ -38,11 +38,10 @@ const CHATBOX_COPY: Record<HeroLanguage, ChatboxCopy> = {
       "e.g. 62yo widow in Maharashtra, ₹60k income…",
       "e.g. 40% disability pension & UDID steps…",
     ],
-    hint: "Hold to verify deeper",
+    hint: "Hold for deeper explanation",
     efforts: [
-      { id: "quick", label: "Quick check" },
-      { id: "verify", label: "Verify rules", color: "#758A59" },
-      { id: "deep", label: "Deep audit", color: "#D97736" },
+      { id: "quick", label: "Quick", color: "#758A59" },
+      { id: "deep", label: "Deep explain", color: "#55673F" },
     ],
     micStartLabel: "Speak in English, Hindi, or Marathi",
     micStopLabel: "Stop voice recording",
@@ -61,11 +60,10 @@ const CHATBOX_COPY: Record<HeroLanguage, ChatboxCopy> = {
       "उदा. महाराष्ट्र में 62 वर्ष, ₹60,000 आय…",
       "उदा. दिव्यांग पेंशन और UDID के चरण…",
     ],
-    hint: "गहरी जांच के लिए दबाए रखें",
+    hint: "विस्तृत व्याख्या के लिए दबाए रखें",
     efforts: [
-      { id: "quick", label: "त्वरित जांच" },
-      { id: "verify", label: "नियम सत्यापन", color: "#758A59" },
-      { id: "deep", label: "गहन जांच", color: "#D97736" },
+      { id: "quick", label: "त्वरित", color: "#758A59" },
+      { id: "deep", label: "विस्तृत", color: "#55673F" },
     ],
     micStartLabel: "हिंदी, मराठी या अंग्रेज़ी में बोलें",
     micStopLabel: "वॉइस रिकॉर्डिंग रोकें",
@@ -84,11 +82,10 @@ const CHATBOX_COPY: Record<HeroLanguage, ChatboxCopy> = {
       "उदा. महाराष्ट्रातील 62 वर्षे, ₹60,000 उत्पन्न…",
       "उदा. दिव्यांग पेन्शन आणि UDID पायऱ्या…",
     ],
-    hint: "सखोल तपासणीसाठी दाबून ठेवा",
+    hint: "सविस्तर माहितीसाठी दाबून ठेवा",
     efforts: [
-      { id: "quick", label: "त्वरित तपासणी" },
-      { id: "verify", label: "नियम पडताळणी", color: "#758A59" },
-      { id: "deep", label: "सखोल ऑडिट", color: "#D97736" },
+      { id: "quick", label: "त्वरित", color: "#758A59" },
+      { id: "deep", label: "सविस्तर", color: "#55673F" },
     ],
     micStartLabel: "मराठी, हिंदी किंवा इंग्रजीत बोला",
     micStopLabel: "व्हॉइस रेकॉर्डिंग थांबवा",
@@ -112,9 +109,14 @@ const LANG_TO_BCP47: Record<HeroLanguage, string> = {
 interface HeroChatboxProps {
   lang: HeroLanguage;
   onAnnounce: (message: string) => void;
+  onNavigating?: () => void;
 }
 
-export function HeroChatbox({ lang, onAnnounce }: HeroChatboxProps) {
+export function HeroChatbox({
+  lang,
+  onAnnounce,
+  onNavigating,
+}: HeroChatboxProps) {
   const router = useRouter();
   const reduced = !!useReducedMotion();
   const [value, setValue] = useState("");
@@ -125,6 +127,11 @@ export function HeroChatbox({ lang, onAnnounce }: HeroChatboxProps) {
   const timerRef = useRef<number | null>(null);
 
   const copy = CHATBOX_COPY[lang];
+
+  // Prefetch /copilot so submitting from the hero transitions instantaneously
+  useEffect(() => {
+    router.prefetch("/copilot");
+  }, [router]);
 
   useEffect(() => {
     return () => {
@@ -138,8 +145,15 @@ export function HeroChatbox({ lang, onAnnounce }: HeroChatboxProps) {
     const clean = prompt.trim();
     if (!clean) return;
     setStatus("streaming");
-    saveHeroHandoff({ text: clean, language: lang });
+    const detailLevel = effort.id === "deep" ? "deep" : "quick";
+    saveHeroHandoff({ text: clean, language: lang, detailLevel });
+    try {
+      window.localStorage.setItem("schemio-lang", lang);
+    } catch {
+      // Ignore storage errors
+    }
     onAnnounce(copy.submittedNotice(clean, effort.label));
+    onNavigating?.();
 
     if (timerRef.current !== null) {
       window.clearTimeout(timerRef.current);
@@ -147,7 +161,7 @@ export function HeroChatbox({ lang, onAnnounce }: HeroChatboxProps) {
     timerRef.current = window.setTimeout(() => {
       timerRef.current = null;
       router.push("/copilot");
-    }, 350);
+    }, reduced ? 40 : 220);
   };
 
   const handleStop = () => {

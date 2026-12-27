@@ -92,10 +92,12 @@ const LANGUAGES: {
 
 export function HeroSection() {
   const [lang, setLang] = useState<HeroLanguage>("en");
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const [navigating, setNavigating] = useState(false);
   const [themePref, setThemePref] = useState<ThemePreference>("system");
   const [systemDark, setSystemDark] = useState(false);
   const [statusAnnouncement, setStatusAnnouncement] = useState("");
-  const langPopoverRef = useRef<HTMLDivElement>(null);
+  const langMenuRef = useRef<HTMLDivElement>(null);
   const activeTransitionRef = useRef<{ finished: Promise<void> } | null>(null);
 
   const copy = HERO_COPY[lang];
@@ -105,8 +107,40 @@ export function HeroSection() {
     themePref === "dark" || (themePref === "system" && systemDark);
 
   useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem("schemio-lang");
+      if (stored === "en" || stored === "hi" || stored === "mr") {
+        setLang(stored);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+
+  useEffect(() => {
+    if (!langMenuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        langMenuRef.current &&
+        !langMenuRef.current.contains(e.target as Node)
+      ) {
+        setLangMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLangMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [langMenuOpen]);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
@@ -149,17 +183,15 @@ export function HeroSection() {
 
   const handleLanguageChange = (nextLang: HeroLanguage) => {
     setLang(nextLang);
+    setLangMenuOpen(false);
+    try {
+      window.localStorage.setItem("schemio-lang", nextLang);
+    } catch {
+      // Ignore storage errors
+    }
     setStatusAnnouncement(
       `Language changed to ${HERO_COPY[nextLang].langLabel}`
     );
-    const pop = langPopoverRef.current;
-    if (pop && typeof pop.hidePopover === "function") {
-      try {
-        pop.hidePopover();
-      } catch {
-        // Already closed
-      }
-    }
   };
 
   return (
@@ -208,12 +240,13 @@ export function HeroSection() {
 
         {/* Column 3 (Right): Globe Language Popover + Smooth Day/Night Toggle + Clean Action */}
         <div className="flex shrink-0 items-center gap-1 justify-self-end sm:gap-2">
-          {/* Globe Language Popover */}
-          <div className="relative">
+          {/* Rock-solid React Language Dropdown (matches /copilot) */}
+          <div ref={langMenuRef} className="relative">
             <button
               type="button"
-              popoverTarget="schemio-lang-popover"
-              popoverTargetAction="toggle"
+              aria-haspopup="menu"
+              aria-expanded={langMenuOpen}
+              onClick={() => setLangMenuOpen((prev) => !prev)}
               aria-label={`${copy.languageTriggerLabel}: ${currentLangItem.native}`}
               className="schemio-btn schemio-nav-ghost inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[0.8125rem] font-medium text-[var(--color-text-primary)]"
             >
@@ -225,32 +258,31 @@ export function HeroSection() {
               <span>{currentLangItem.short}</span>
             </button>
 
-            <div
-              ref={langPopoverRef}
-              id="schemio-lang-popover"
-              popover="auto"
-              className="schemio-lang-popover"
-            >
-              <div className="p-1.5">
+            {langMenuOpen && (
+              <div
+                role="menu"
+                className="absolute end-0 top-full z-50 mt-1.5 w-44 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-elevated)] p-1 shadow-[var(--shadow-popover)]"
+              >
                 {LANGUAGES.map((item) => {
                   const active = lang === item.code;
                   return (
                     <button
                       key={item.code}
                       type="button"
+                      role="menuitemradio"
+                      aria-checked={active}
                       onClick={() => handleLanguageChange(item.code)}
-                      aria-pressed={active}
-                      className={`schemio-btn flex min-h-10 w-full cursor-pointer items-center justify-between gap-4 rounded-xl px-3 py-2 text-start text-[0.875rem] ${
+                      className={`schemio-btn flex min-h-9 w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2.5 py-1.5 text-start text-[0.8125rem] ${
                         active
                           ? "bg-[var(--color-accent-solid)] font-semibold text-[var(--color-text-on-accent)]"
                           : "font-medium text-[var(--color-text-primary)] hover:bg-[var(--color-bg-surface-hover)]"
                       }`}
                     >
-                      <span className="flex items-baseline gap-2">
+                      <span className="flex items-baseline gap-1.5">
                         <span>{item.native}</span>
                         {item.native !== item.english && (
                           <span
-                            className={`text-[0.75rem] ${
+                            className={`text-[0.6875rem] ${
                               active
                                 ? "opacity-80"
                                 : "text-[var(--color-text-secondary)]"
@@ -262,7 +294,7 @@ export function HeroSection() {
                       </span>
                       {active && (
                         <Check
-                          className="h-4 w-4 shrink-0"
+                          className="h-3.5 w-3.5 shrink-0"
                           strokeWidth={2}
                           aria-hidden="true"
                         />
@@ -271,7 +303,7 @@ export function HeroSection() {
                   );
                 })}
               </div>
-            </div>
+            )}
           </div>
 
           {/* Smooth Day / Night Switcher (View Transitions API + CSS fallback) */}
@@ -313,7 +345,9 @@ export function HeroSection() {
       {/* Centered Hero Block */}
       <main
         id="main-content"
-        className="relative z-10 mx-auto flex w-full max-w-[760px] flex-1 flex-col items-center justify-center px-5 pb-[16svh] pt-2 text-center sm:px-8 sm:pb-[19svh]"
+        className={`relative z-10 mx-auto flex w-full max-w-[760px] flex-1 flex-col items-center justify-center px-5 pb-[16svh] pt-2 text-center transition-[opacity,transform] duration-200 ease-[var(--ease-out)] sm:px-8 sm:pb-[19svh] ${
+          navigating ? "pointer-events-none -translate-y-2 opacity-0" : ""
+        }`}
       >
         {/* Crisp 2-Line Headline */}
         <h1 className="hero-reveal hero-reveal-1 text-[clamp(2.35rem,5vw,3.95rem)] font-medium leading-[1.08] tracking-[-0.03em] text-[var(--color-text-heading)]">
@@ -329,7 +363,11 @@ export function HeroSection() {
         </p>
 
         {/* Rare UI PromptBox with Audio Mic */}
-        <HeroChatbox lang={lang} onAnnounce={setStatusAnnouncement} />
+        <HeroChatbox
+          lang={lang}
+          onAnnounce={setStatusAnnouncement}
+          onNavigating={() => setNavigating(true)}
+        />
       </main>
     </section>
   );
