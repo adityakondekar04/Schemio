@@ -152,30 +152,65 @@ function hydratePrismaRow(row: SchemeRow): StoredSchemeRecord {
 }
 
 /**
- * Fetches the highest active `version` per `slug` using PostgreSQL `DISTINCT ON`.
+ * Fetches the highest version per `slug` using PostgreSQL `DISTINCT ON`.
+ * - Default (`includeDemo: false`): returns only active, non-demo schemes.
+ * - `includeDemo: true`: includes demo/unpublished schemes (admin use only).
  */
-export async function getActiveSchemes(): Promise<StoredSchemeRecord[]> {
-  const rows = await prisma.$queryRaw<RawSchemeQueryRow[]>`
-    SELECT DISTINCT ON (slug)
-      id,
-      slug,
-      name,
-      localized_names,
-      level,
-      state,
-      version,
-      last_verified_date,
-      rules_json,
-      documents_json,
-      metadata_json,
-      is_active,
-      published_at
-    FROM schemes
-    WHERE is_active = true
-    ORDER BY slug ASC, version DESC
-  `;
+export async function getActiveSchemes(
+  options: { includeDemo?: boolean } = {}
+): Promise<StoredSchemeRecord[]> {
+  const includeDemo = options.includeDemo === true;
 
-  return rows.map(hydrateRawRow);
+  const rows = includeDemo
+    ? await prisma.$queryRaw<RawSchemeQueryRow[]>`
+        SELECT DISTINCT ON (slug)
+          id,
+          slug,
+          name,
+          localized_names,
+          level,
+          state,
+          version,
+          last_verified_date,
+          rules_json,
+          documents_json,
+          metadata_json,
+          is_active,
+          published_at
+        FROM schemes
+        ORDER BY slug ASC, version DESC
+      `
+    : await prisma.$queryRaw<RawSchemeQueryRow[]>`
+        SELECT DISTINCT ON (slug)
+          id,
+          slug,
+          name,
+          localized_names,
+          level,
+          state,
+          version,
+          last_verified_date,
+          rules_json,
+          documents_json,
+          metadata_json,
+          is_active,
+          published_at
+        FROM schemes
+        WHERE is_active = true
+        ORDER BY slug ASC, version DESC
+      `;
+
+  const hydrated = rows.map(hydrateRawRow);
+  if (includeDemo) {
+    return hydrated;
+  }
+
+  return hydrated.filter(
+    (record) =>
+      record.isActive &&
+      record.doc.metadata?.isDemo !== true &&
+      !record.doc.tags.includes("demo-unpublished")
+  );
 }
 
 /**
