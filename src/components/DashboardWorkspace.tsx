@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -20,7 +21,9 @@ import {
   Menu,
   MessageSquare,
   Moon,
+  Plus,
   Search,
+  ShieldCheck,
   SlidersHorizontal,
   Sun,
   User,
@@ -36,11 +39,14 @@ import {
   type SchemeEvaluation,
 } from "@/lib/engine";
 import { profileToFacts } from "@/lib/facts/profileToFacts";
+import { t, type Lang } from "@/lib/i18n";
 import {
+  clearSchemeCache,
   fetchActiveSchemes,
   getLocalizedSchemeName,
   mapApplicationMode,
 } from "@/lib/schemes/client";
+import { getSchemeMedia, getSchemeMediaAlt } from "@/lib/schemes/media";
 import { DocumentsMapSchema, type DocumentsMap } from "@/lib/types/documents";
 import {
   computeProfileCompleteness,
@@ -66,6 +72,7 @@ import {
   ThemeSelector,
   type ThemeOption,
 } from "@/components/ui/theme-selector";
+import { AdminAddSchemePanel } from "./AdminAddSchemePanel";
 import { PersonalizedSelect, type SelectOption } from "./PersonalizedSelect";
 import { SchemioLogo } from "./SchemioLogo";
 
@@ -96,7 +103,7 @@ const SCHEMIO_THEMES: ThemeOption[] = [
   },
 ];
 
-type NavSection = "all" | "eligible" | "saved";
+type NavSection = "all" | "eligible" | "saved" | "admin";
 type ChipFilter =
   | "all"
   | "Central"
@@ -220,7 +227,19 @@ function getHostnameLabel(url: string): string {
   }
 }
 
-function StatusPill({ status }: { status: SchemeVerdictStatus }) {
+const LANG_SWITCH_OPTIONS: { code: Lang; label: string }[] = [
+  { code: "en", label: "EN" },
+  { code: "hi", label: "हिं" },
+  { code: "mr", label: "मरा" },
+];
+
+function StatusPill({
+  status,
+  lang,
+}: {
+  status: SchemeVerdictStatus;
+  lang: Lang;
+}) {
   if (status === "eligible") {
     return (
       <span className="inline-flex items-center gap-1.5 text-[0.75rem] font-medium text-[var(--color-badge-eligible-text)]">
@@ -228,7 +247,7 @@ function StatusPill({ status }: { status: SchemeVerdictStatus }) {
           aria-hidden="true"
           className="h-1.5 w-1.5 rounded-full bg-[var(--color-badge-eligible-text)]"
         />
-        <span>Eligible</span>
+        <span>{t(lang, "verdict.eligible")}</span>
       </span>
     );
   }
@@ -239,7 +258,7 @@ function StatusPill({ status }: { status: SchemeVerdictStatus }) {
           aria-hidden="true"
           className="h-1.5 w-1.5 rounded-full bg-[var(--color-badge-warn-text)]"
         />
-        <span>Needs info</span>
+        <span>{t(lang, "verdict.needsInfo")}</span>
       </span>
     );
   }
@@ -249,7 +268,7 @@ function StatusPill({ status }: { status: SchemeVerdictStatus }) {
         aria-hidden="true"
         className="h-1.5 w-1.5 rounded-full bg-[var(--color-text-placeholder)] opacity-60"
       />
-      <span>Not eligible</span>
+      <span>{t(lang, "verdict.ineligible")}</span>
     </span>
   );
 }
@@ -270,6 +289,8 @@ export function DashboardWorkspace() {
   const router = useRouter();
   const reduced = !!useReducedMotion();
   const [profile, setProfile] = useState<DashboardProfile>(DEFAULT_PROFILE);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [accountEmail, setAccountEmail] = useState("");
   const [isProfileLoading, setIsProfileLoading] = useState(true);
   const [liveSchemes, setLiveSchemes] = useState<SchemeRuleDocument[]>([]);
   const [isSchemesLoading, setIsSchemesLoading] = useState(true);
@@ -354,7 +375,8 @@ export function DashboardWorkspace() {
           | {
               ok: true;
               data: {
-                user?: { name?: string };
+                user?: { name?: string; email?: string; isAdmin?: boolean };
+                account?: { email?: string; isAdmin?: boolean };
                 profile?: Record<string, unknown>;
                 preferences?: { language?: string; role?: string };
                 version?: number;
@@ -366,6 +388,12 @@ export function DashboardWorkspace() {
           if (typeof json.data.version === "number") {
             profileVersionRef.current = json.data.version;
           }
+          setIsAdmin(
+            Boolean(json.data.account?.isAdmin || json.data.user?.isAdmin)
+          );
+          setAccountEmail(
+            json.data.account?.email ?? json.data.user?.email ?? ""
+          );
           setProfile(
             normalizeServerProfile(
               json.data.profile,
@@ -569,6 +597,50 @@ export function DashboardWorkspace() {
     queueProfilePatch({ [key]: val === undefined ? null : val });
   };
 
+  const activeLang: Lang =
+    profile.language === "hi" || profile.language === "mr"
+      ? profile.language
+      : "en";
+
+  const handleLanguageChange = (nextLang: Lang) => {
+    updateProfileField("language", nextLang);
+    try {
+      window.localStorage.setItem("schemio-lang", nextLang);
+      document.documentElement.lang = nextLang;
+    } catch {
+      // Ignore storage errors
+    }
+    setAnnouncement(
+      nextLang === "hi"
+        ? "भाषा हिंदी में बदली गई"
+        : nextLang === "mr"
+          ? "भाषा मराठीत बदलली"
+          : "Language switched to English"
+    );
+  };
+
+  const localizedChipFilters: { id: ChipFilter; label: string }[] = useMemo(
+    () => [
+      { id: "all", label: t(activeLang, "dash.filterAll") },
+      { id: "Central", label: t(activeLang, "dash.filterCentral") },
+      { id: "Maharashtra", label: t(activeLang, "dash.filterMaharashtra") },
+      { id: "Disability", label: t(activeLang, "dash.filterDisability") },
+      { id: "Education", label: t(activeLang, "dash.filterEducation") },
+      { id: "Farmers", label: t(activeLang, "dash.filterFarmers") },
+      { id: "Women", label: t(activeLang, "dash.filterWomen") },
+    ],
+    [activeLang]
+  );
+
+  const localizedSortOptions: SelectOption[] = useMemo(
+    () => [
+      { value: "match", label: t(activeLang, "dash.sortMatch") },
+      { value: "online", label: t(activeLang, "dash.sortOnline") },
+      { value: "alpha", label: t(activeLang, "dash.sortAlpha") },
+    ],
+    [activeLang]
+  );
+
   const handleSignOut = async () => {
     if (isSigningOut) return;
     setIsSigningOut(true);
@@ -722,19 +794,19 @@ export function DashboardWorkspace() {
             [
               {
                 id: "all" as const,
-                label: "All schemes",
+                label: t(activeLang, "dash.navAll"),
                 icon: LayoutGrid,
                 count: liveSchemes.length,
               },
               {
                 id: "eligible" as const,
-                label: "Eligible",
+                label: t(activeLang, "dash.navEligible"),
                 icon: CheckCircle2,
                 count: eligibleCount,
               },
               {
                 id: "saved" as const,
-                label: "Saved",
+                label: t(activeLang, "dash.navSaved"),
                 icon: Bookmark,
                 count: savedIds.length,
               },
@@ -783,12 +855,36 @@ export function DashboardWorkspace() {
 
           <div className="my-2.5 border-t border-[var(--color-border-hairline)]" />
 
+          {isAdmin && (
+            <button
+              type="button"
+              aria-current={navSection === "admin" ? "page" : undefined}
+              onClick={() => {
+                setNavSection("admin");
+                if (inDrawer) mobileDrawerRef.current?.close();
+              }}
+              className={`schemio-btn relative flex min-h-9 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 text-[0.875rem] ${
+                navSection === "admin"
+                  ? "bg-[var(--color-accent-solid)]/14 font-semibold text-[var(--color-accent-solid)]"
+                  : "font-medium text-[var(--color-accent-solid)] hover:bg-[var(--color-bg-surface-hover)]/70"
+              }`}
+            >
+              <span className="flex min-w-0 items-center gap-2.5">
+                <ShieldCheck className="h-4 w-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+                <span className="truncate">Admin Studio</span>
+              </span>
+              <span className="rounded-full bg-[var(--color-accent-solid)] px-1.5 py-0.5 text-[0.625rem] font-bold uppercase tracking-wide text-[var(--color-text-on-accent)]">
+                Admin
+              </span>
+            </button>
+          )}
+
           <Link
             href="/copilot"
             className="schemio-btn flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[0.875rem] font-normal text-[var(--color-text-secondary)] no-underline hover:bg-[var(--color-bg-surface-hover)]/60 hover:text-[var(--color-text-heading)]"
           >
             <MessageSquare className="h-4 w-4 shrink-0 opacity-80" strokeWidth={1.75} aria-hidden="true" />
-            <span>Co-Pilot</span>
+            <span>{t(activeLang, "copilot.title")}</span>
           </Link>
 
           <Link
@@ -799,7 +895,7 @@ export function DashboardWorkspace() {
             className="schemio-btn flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[0.875rem] font-normal text-[var(--color-text-secondary)] no-underline hover:bg-[var(--color-bg-surface-hover)]/60 hover:text-[var(--color-text-heading)]"
           >
             <Bell className="h-4 w-4 shrink-0 opacity-80" strokeWidth={1.75} aria-hidden="true" />
-            <span>WhatsApp alerts</span>
+            <span>{t(activeLang, "dash.navAlerts")}</span>
           </Link>
 
           <Link
@@ -810,7 +906,7 @@ export function DashboardWorkspace() {
             className="schemio-btn flex min-h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-[0.875rem] font-normal text-[var(--color-text-secondary)] no-underline hover:bg-[var(--color-bg-surface-hover)]/60 hover:text-[var(--color-text-heading)]"
           >
             <FlaskConical className="h-4 w-4 shrink-0 opacity-80" strokeWidth={1.75} aria-hidden="true" />
-            <span>Sandbox</span>
+            <span>{t(activeLang, "dash.navSandbox")}</span>
           </Link>
         </nav>
       </div>
@@ -982,15 +1078,22 @@ export function DashboardWorkspace() {
           <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div className="min-w-0">
               <h1 className="font-serif text-[clamp(1.75rem,3vw,2.25rem)] font-normal leading-[1.12] tracking-[-0.025em] text-[var(--color-text-heading)]">
-                {navSection === "eligible"
-                  ? "Eligible schemes"
-                  : navSection === "saved"
-                    ? "Saved schemes"
-                    : "Your schemes"}
+                {navSection === "admin"
+                  ? "Admin Studio"
+                  : navSection === "eligible"
+                    ? t(activeLang, "dash.headingEligible")
+                    : navSection === "saved"
+                      ? t(activeLang, "dash.headingSaved")
+                      : t(activeLang, "dash.headingAll")}
               </h1>
               <p className="mt-1.5 text-[0.875rem] text-[var(--color-text-secondary)]">
                 {isSchemesLoading ? (
-                  "Checking official rules against your profile…"
+                  t(activeLang, "scheme.loading")
+                ) : activeLang !== "en" ? (
+                  t(activeLang, "dash.statsChecked", {
+                    total: evaluated.length,
+                    eligible: eligibleCount,
+                  })
                 ) : needsInfoSummary.schemeCount > 0 ? (
                   <>
                     <AnimatedCounter
@@ -1028,17 +1131,69 @@ export function DashboardWorkspace() {
               </p>
             </div>
 
-            {!isSchemesLoading && needsInfoSummary.schemeCount > 0 && (
-              <Link
-                href="/copilot"
-                className="schemio-btn inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--color-accent-solid)] px-4 text-[0.8125rem] font-medium text-[var(--color-text-on-accent)] no-underline shadow-[var(--shadow-dash-surface)] hover:bg-[var(--color-accent-solid-hover)]"
+            <div className="flex flex-wrap items-center gap-2.5">
+              {/* Dynamic EN / HI / MR Language Switcher */}
+              <div
+                role="group"
+                aria-label={t(activeLang, "copilot.languageLabel")}
+                className="inline-flex shrink-0 rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-bg-elevated)] p-0.5 shadow-[var(--shadow-dash-surface)]"
               >
-                <span>Verify in Co-Pilot</span>
-                <ArrowRight className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
-              </Link>
-            )}
+                {LANG_SWITCH_OPTIONS.map((opt) => {
+                  const active = activeLang === opt.code;
+                  return (
+                    <button
+                      key={opt.code}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => handleLanguageChange(opt.code)}
+                      className={`min-h-8 cursor-pointer rounded-full px-2.5 text-[0.75rem] font-semibold transition-colors ${
+                        active
+                          ? "bg-[var(--color-accent-solid)] text-[var(--color-text-on-accent)]"
+                          : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-heading)]"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {isAdmin && navSection !== "admin" && (
+                <button
+                  type="button"
+                  onClick={() => setNavSection("admin")}
+                  className="schemio-btn inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[var(--color-accent-solid)] bg-[var(--color-accent-solid)]/10 px-4 text-[0.8125rem] font-semibold text-[var(--color-accent-solid)] hover:bg-[var(--color-accent-solid)]/18"
+                >
+                  <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Add Scholarship</span>
+                </button>
+              )}
+
+              {!isSchemesLoading && needsInfoSummary.schemeCount > 0 && (
+                <Link
+                  href="/copilot"
+                  className="schemio-btn inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--color-accent-solid)] px-4 text-[0.8125rem] font-medium text-[var(--color-text-on-accent)] no-underline shadow-[var(--shadow-dash-surface)] hover:bg-[var(--color-accent-solid-hover)]"
+                >
+                  <span>{t(activeLang, "dash.verifyCopilot")}</span>
+                  <ArrowRight className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+                </Link>
+              )}
+            </div>
           </header>
 
+          {isAdmin && navSection === "admin" ? (
+            <AdminAddSchemePanel
+              adminEmail={accountEmail}
+              onSchemePublished={async () => {
+                clearSchemeCache();
+                const fresh = await fetchActiveSchemes({ force: true });
+                setLiveSchemes(fresh);
+                setAnnouncement("New scholarship published and visible to all users.");
+              }}
+              onViewAllSchemes={() => setNavSection("all")}
+            />
+          ) : (
+            <>
           {/* Clean Borderless Toolbar: Sliding Filter Pills + Recessed Search + Full-width Sort */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border-hairline)] pb-4">
             <div
@@ -1046,7 +1201,7 @@ export function DashboardWorkspace() {
               aria-label="Filter schemes"
               className="no-scrollbar -ms-1 flex min-w-0 items-center gap-1 overflow-x-auto"
             >
-              {CHIP_FILTERS.map((chip) => {
+              {localizedChipFilters.map((chip) => {
                 const active = chipFilter === chip.id;
                 return (
                   <button
@@ -1086,7 +1241,7 @@ export function DashboardWorkspace() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   aria-label="Search schemes"
-                  placeholder="Search schemes…"
+                  placeholder={t(activeLang, "dash.searchPlaceholder")}
                   className="h-9 w-full rounded-full border border-transparent bg-[var(--color-bg-surface-hover)]/60 ps-9 pe-8 text-[1rem] text-[var(--color-text-heading)] placeholder:text-[var(--color-text-placeholder)] transition-colors focus:border-[var(--color-border-subtle)] focus:bg-[var(--color-bg-elevated)] focus:outline-none sm:text-[0.8125rem]"
                 />
                 {searchQuery && (
@@ -1111,7 +1266,7 @@ export function DashboardWorkspace() {
                   labelId="dash-sort-label"
                   value={sortMode}
                   onChange={(v) => setSortMode(v as SortMode)}
-                  options={SORT_OPTIONS}
+                  options={localizedSortOptions}
                   placeholder="Sort"
                 />
               </div>
@@ -1156,26 +1311,40 @@ export function DashboardWorkspace() {
           ) : visibleItems.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border border-[var(--color-border-hairline)] bg-[var(--color-bg-elevated)] px-6 py-16 text-center">
               <p className="text-[1rem] font-semibold text-[var(--color-text-heading)]">
-                No schemes match these filters
+                {t(activeLang, "dash.noMatchesTitle")}
               </p>
               <p className="mt-1 text-[0.875rem] text-[var(--color-text-secondary)]">
-                Try clearing your search or switching back to all schemes.
+                {t(activeLang, "dash.noMatchesBody")}
               </p>
               <button
                 type="button"
                 onClick={resetFilters}
                 className="schemio-btn mt-4 min-h-10 cursor-pointer rounded-full bg-[var(--color-accent-solid)] px-5 text-[0.875rem] font-medium text-[var(--color-text-on-accent)]"
               >
-                Reset filters
+                {t(activeLang, "dash.resetFilters")}
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
               {visibleItems.map(({ scheme, status, mode, displayName }, idx) => {
                 const isSaved = savedIds.includes(scheme.slug);
+                const mediaOpts = {
+                  coverImageUrl: scheme.metadata?.coverImageUrl,
+                  tags: scheme.tags,
+                };
+                const media = getSchemeMedia(scheme.slug, mediaOpts);
+                const mediaAlt = getSchemeMediaAlt(
+                  scheme.slug,
+                  activeLang,
+                  mediaOpts
+                );
+                const isUnoptimizedArt =
+                  media.imageUrl.endsWith(".svg") ||
+                  media.imageUrl.startsWith("data:");
+                const detailHref = `/schemes/${encodeURIComponent(scheme.slug)}`;
                 const deadlineLabel = scheme.deadline
                   ? scheme.deadline.type === "rolling"
-                    ? "Rolling"
+                    ? t(activeLang, "scheme.deadlineRolling")
                     : scheme.deadline.date ?? scheme.deadline.label
                   : null;
                 return (
@@ -1188,74 +1357,98 @@ export function DashboardWorkspace() {
                       delay: reduced ? 0 : Math.min(idx * 0.025, 0.16),
                       ease: [0.23, 1, 0.32, 1],
                     }}
-                    className="group flex min-w-0 flex-col justify-between rounded-2xl border border-[var(--color-border-hairline)] bg-[var(--color-bg-elevated)] p-5 shadow-[var(--shadow-dash-surface)] transition-[transform,box-shadow,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:border-[var(--color-border-subtle)] hover:shadow-[var(--shadow-dash-card-hover)]"
+                    className="group flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-[var(--color-border-hairline)] bg-[var(--color-bg-elevated)] shadow-[var(--shadow-dash-surface)] transition-[transform,box-shadow,border-color] duration-200 ease-[var(--ease-out)] hover:-translate-y-0.5 hover:border-[var(--color-border-subtle)] hover:shadow-[var(--shadow-dash-card-hover)]"
                   >
                     <div>
-                      {/* Top Meta Row: Single Quiet Status Dot + Level/Mode + Bookmark */}
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex min-w-0 items-center gap-2 text-[0.75rem]">
-                          <StatusPill status={status} />
-                          <span
-                            aria-hidden="true"
-                            className="text-[var(--color-text-placeholder)] opacity-45"
+                      {/* Minimalist Flat-Vector SVG Illustration / Admin Cover (Zero CLS aspect-[16/9]) */}
+                      <Link
+                        href={detailHref}
+                        className={`relative block aspect-[16/9] w-full overflow-hidden bg-gradient-to-br ${media.fallbackGradient}`}
+                      >
+                        <Image
+                          src={media.imageUrl}
+                          alt={mediaAlt}
+                          fill
+                          unoptimized={isUnoptimizedArt}
+                          priority={idx < 2}
+                          fetchPriority={idx < 2 ? "high" : undefined}
+                          loading={idx < 2 ? undefined : "lazy"}
+                          sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                          className={`object-cover transition-transform duration-300 ease-[var(--ease-out)] group-hover:scale-[1.03] ${
+                            isUnoptimizedArt
+                              ? ""
+                              : "outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+                          }`}
+                        />
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent"
+                        />
+                        <span className="absolute bottom-2.5 start-3 rounded-full bg-white/92 px-2.5 py-0.5 text-[0.6875rem] font-semibold text-[#1b2214] shadow-xs">
+                          {formatLevelBadge(scheme)}
+                        </span>
+                      </Link>
+
+                      <div className="p-5 pb-0">
+                        {/* Top Meta Row: Status Pill + Bookmark */}
+                        <div className="flex items-center justify-between gap-2">
+                          <StatusPill status={status} lang={activeLang} />
+
+                          <button
+                            type="button"
+                            onClick={() => toggleBookmark(scheme)}
+                            aria-pressed={isSaved}
+                            aria-label={
+                              isSaved
+                                ? `Remove ${displayName} from saved`
+                                : `Save ${displayName}`
+                            }
+                            className={`schemio-btn -me-1.5 inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-opacity ${
+                              isSaved
+                                ? "text-[var(--color-accent-solid)] opacity-100"
+                                : "text-[var(--color-text-placeholder)] opacity-55 hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)] hover:opacity-100"
+                            }`}
                           >
-                            ·
-                          </span>
-                          <span className="truncate text-[var(--color-text-placeholder)]">
-                            {formatLevelBadge(scheme)}
-                          </span>
+                            <Bookmark
+                              className={`h-3.5 w-3.5 ${isSaved ? "fill-current" : ""}`}
+                              strokeWidth={1.85}
+                              aria-hidden="true"
+                            />
+                          </button>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() => toggleBookmark(scheme)}
-                          aria-pressed={isSaved}
-                          aria-label={
-                            isSaved
-                              ? `Remove ${displayName} from saved`
-                              : `Save ${displayName}`
-                          }
-                          className={`schemio-btn -me-1.5 inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-opacity ${
-                            isSaved
-                              ? "text-[var(--color-accent-solid)] opacity-100"
-                              : "text-[var(--color-text-placeholder)] opacity-55 hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)] hover:opacity-100"
-                          }`}
-                        >
-                          <Bookmark
-                            className={`h-3.5 w-3.5 ${isSaved ? "fill-current" : ""}`}
-                            strokeWidth={1.85}
-                            aria-hidden="true"
-                          />
-                        </button>
+                        {/* Title, Benefit & Quiet Department */}
+                        <h2 className="mt-2.5 line-clamp-2 min-w-0 text-[1.0625rem] font-semibold leading-[1.3] tracking-[-0.02em] text-[var(--color-text-heading)]">
+                          <Link
+                            href={detailHref}
+                            className="text-inherit no-underline hover:underline underline-offset-4"
+                          >
+                            {displayName}
+                          </Link>
+                        </h2>
+                        <p className="mt-1.5 line-clamp-2 text-[0.84375rem] leading-[1.5] text-[var(--color-text-secondary)]">
+                          {scheme.benefitSummary}
+                        </p>
+                        <p className="mt-2.5 line-clamp-1 text-[0.75rem] text-[var(--color-text-placeholder)]">
+                          {scheme.department}
+                        </p>
                       </div>
-
-                      {/* Title, Benefit & Quiet Department */}
-                      <h2 className="mt-3 line-clamp-2 min-w-0 text-[1.0625rem] font-semibold leading-[1.3] tracking-[-0.02em] text-[var(--color-text-heading)]">
-                        {displayName}
-                      </h2>
-                      <p className="mt-2 line-clamp-3 text-[0.84375rem] leading-[1.52] text-[var(--color-text-secondary)]">
-                        {scheme.benefitSummary}
-                      </p>
-                      <p className="mt-3 line-clamp-1 text-[0.75rem] text-[var(--color-text-placeholder)]">
-                        {scheme.department}
-                      </p>
                     </div>
 
-                    {/* Footer: Quiet Meta Left + Details & Apply Right */}
-                    <div className="mt-5 flex items-center justify-between gap-2 border-t border-[var(--color-border-hairline)] pt-3.5">
+                    {/* Footer: Quiet Meta Left + View Details & Apply Right */}
+                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--color-border-hairline)] px-5 py-3.5">
                       <span className="truncate text-[0.75rem] text-[var(--color-text-placeholder)]">
                         {mode}
                         {deadlineLabel ? ` · ${deadlineLabel}` : ""}
                       </span>
 
                       <div className="flex shrink-0 items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => openDetails(scheme)}
-                          className="schemio-btn inline-flex h-8 cursor-pointer items-center rounded-full px-2.5 text-[0.75rem] font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
+                        <Link
+                          href={detailHref}
+                          className="schemio-btn inline-flex h-8 items-center rounded-full px-2.5 text-[0.75rem] font-medium text-[var(--color-text-secondary)] no-underline hover:bg-[var(--color-bg-surface-hover)] hover:text-[var(--color-text-heading)]"
                         >
-                          Details
-                        </button>
+                          {t(activeLang, "dash.viewDetails")}
+                        </Link>
 
                         <a
                           href={scheme.officialPortalUrl}
@@ -1263,7 +1456,7 @@ export function DashboardWorkspace() {
                           rel="noopener noreferrer"
                           className="schemio-btn inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-[var(--color-bg-surface-hover)] px-3 text-[0.75rem] font-semibold text-[var(--color-text-heading)] no-underline transition-colors hover:bg-[var(--color-accent-solid)] hover:text-[var(--color-text-on-accent)]"
                         >
-                          <span>Apply</span>
+                          <span>{t(activeLang, "dash.apply")}</span>
                           <ArrowUpRight className="h-3 w-3 shrink-0" strokeWidth={2} aria-hidden="true" />
                         </a>
                       </div>
@@ -1272,6 +1465,8 @@ export function DashboardWorkspace() {
                 );
               })}
             </div>
+          )}
+            </>
           )}
         </main>
       </div>
@@ -1318,7 +1513,7 @@ export function DashboardWorkspace() {
                     <span className="rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-bg-dash-canvas)] px-2.5 py-0.5 text-[0.6875rem] font-medium text-[var(--color-text-secondary)]">
                       {formatLevelBadge(scheme)}
                     </span>
-                    <StatusPill status={status} />
+                    <StatusPill status={status} lang={activeLang} />
                   </div>
                   <button
                     type="button"
