@@ -8,6 +8,8 @@
 
 **Live Deployment:** [https://schemio-kappa.vercel.app](https://schemio-kappa.vercel.app)
 
+> **Quick Tip for Testing:** Please try the **Sign Up** option ([`/signup`](https://schemio-kappa.vercel.app/signup)) with email and mobile number instead of Google OAuth when testing the live app.
+
 > **Making government welfare schemes and scholarships as simple to access as having a phone conversation.**
 
 ---
@@ -32,6 +34,43 @@ Every year, millions of eligible Indian citizens—students, farmers, women, and
 | **Scheme Detail** | Full criteria trace, Step-0 document DAG, apply steps & YouTube tutorial | [schemio-kappa.vercel.app/schemes/pm-kisan](https://schemio-kappa.vercel.app/schemes/pm-kisan) |
 | **Proactive Alerts** | SMS & WhatsApp alert subscriptions + delivery receipts | [schemio-kappa.vercel.app/alerts](https://schemio-kappa.vercel.app/alerts) |
 | **Rule QA Sandbox** | Deterministic persona evaluator with 100% clause citation verification | [schemio-kappa.vercel.app/evaluate](https://schemio-kappa.vercel.app/evaluate) |
+
+---
+
+## Product Walkthrough Videos
+
+### 1. Launch & Product Overview
+
+Start with our quick launch intro followed immediately by the initial product walkthrough:
+
+1. **Launch Intro** — [▶ Watch `launch.mp4`](./launch.mp4)
+2. **Initial Product Explanation** — [▶ Watch `Initial Product Explanation.mp4`](./Initial%20Product%20Explanation.mp4)
+
+---
+
+### 2. AI Co-Pilot Assistance & Admin Studio
+
+End-to-end demonstration of the conversational AI Co-Pilot, dynamic document checklist, and Admin Studio scholarship publishing:
+
+- **Co-Pilot (AI Assistance) & Admin Demo** — [▶ Watch `Copilot(AI Assistance) and Admin.mp4`](./Copilot(AI%20Assistance)%20and%20Admin.mp4)
+
+---
+
+### 3. Marathi Voice-First Experience
+
+Live demonstration of natural Marathi voice interaction with the Schemio Co-Pilot:
+
+- **Marathi Voice Demo** — [▶ Watch `marathi voice.mp4`](./marathi%20voice.mp4)
+
+---
+
+### 4. Proactive WhatsApp Notification Alert
+
+Example of an automated eligibility alert sent to a matched citizen when a new scheme or scholarship is published:
+
+<p align="center">
+  <img src="./7e7520ba-0597-4f12-b4e7-84453b574b63.jpg" alt="Schemio WhatsApp Eligibility Notification Screenshot" width="360" />
+</p>
 
 ---
 
