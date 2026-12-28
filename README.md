@@ -39,28 +39,60 @@ Every year, millions of eligible Indian citizens—students, farmers, women, and
 
 ## Product Walkthrough Videos
 
+> **All Demo Videos (Google Drive):** [Open Schemio Demo Folder](https://drive.google.com/drive/folders/1OoD7Q-_Q9De5wL4OgpgisuIeZtrgInwp?usp=sharing) — click any video thumbnail below to watch in browser.
+
 ### 1. Launch & Product Overview
 
-Start with our quick launch intro followed immediately by the initial product walkthrough:
+Watch in sequence — start with the **Launch Intro** (`launch.mp4`) followed immediately by the **Initial Product Explanation** (`Initial Product Explanation.mp4`):
 
-1. **Launch Intro** — [▶ Watch `launch.mp4`](./launch.mp4)
-2. **Initial Product Explanation** — [▶ Watch `Initial Product Explanation.mp4`](./Initial%20Product%20Explanation.mp4)
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="https://drive.google.com/drive/folders/1OoD7Q-_Q9De5wL4OgpgisuIeZtrgInwp?usp=sharing" target="_blank">
+        <img src="./public/thumbnails/01-launch.svg" alt="Watch Launch Intro Video" width="100%" />
+      </a>
+      <br />
+      <strong>1. Launch Intro</strong> — <a href="https://drive.google.com/drive/folders/1OoD7Q-_Q9De5wL4OgpgisuIeZtrgInwp?usp=sharing">Watch on Drive</a> · <a href="./launch.mp4">Repo file</a>
+    </td>
+    <td align="center" width="50%">
+      <a href="https://drive.google.com/drive/folders/1OoD7Q-_Q9De5wL4OgpgisuIeZtrgInwp?usp=sharing" target="_blank">
+        <img src="./public/thumbnails/02-product-explanation.svg" alt="Watch Initial Product Explanation Video" width="100%" />
+      </a>
+      <br />
+      <strong>2. Initial Product Explanation</strong> — <a href="https://drive.google.com/drive/folders/1OoD7Q-_Q9De5wL4OgpgisuIeZtrgInwp?usp=sharing">Watch on Drive</a> · <a href="./Initial%20Product%20Explanation.mp4">Repo file</a>
+    </td>
+  </tr>
+</table>
 
 ---
 
 ### 2. AI Co-Pilot Assistance & Admin Studio
 
-End-to-end demonstration of the conversational AI Co-Pilot, dynamic document checklist, and Admin Studio scholarship publishing:
+End-to-end demonstration of the conversational AI Co-Pilot, dynamic document checklist, document verification, and Admin Studio scholarship publishing:
 
-- **Co-Pilot (AI Assistance) & Admin Demo** — [▶ Watch `Copilot(AI Assistance) and Admin.mp4`](./Copilot(AI%20Assistance)%20and%20Admin.mp4)
+<p align="center">
+  <a href="https://drive.google.com/drive/folders/1OoD7Q-_Q9De5wL4OgpgisuIeZtrgInwp?usp=sharing" target="_blank">
+    <img src="./public/thumbnails/03-copilot-admin.svg" alt="Watch AI Co-Pilot Assistance and Admin Studio Demo" width="760" />
+  </a>
+</p>
+<p align="center">
+  <a href="https://drive.google.com/drive/folders/1OoD7Q-_Q9De5wL4OgpgisuIeZtrgInwp?usp=sharing"><strong>▶ Watch <code>Copilot(AI Assistance) and Admin.mp4</code> on Google Drive</strong></a> · <a href="./Copilot(AI%20Assistance)%20and%20Admin.mp4">Repo file</a>
+</p>
 
 ---
 
 ### 3. Marathi Voice-First Experience
 
-Live demonstration of natural Marathi voice interaction with the Schemio Co-Pilot:
+Live demonstration of natural Marathi (`मराठी`) phone-call voice interaction with the Schemio Co-Pilot:
 
-- **Marathi Voice Demo** — [▶ Watch `marathi voice.mp4`](./marathi%20voice.mp4)
+<p align="center">
+  <a href="https://drive.google.com/drive/folders/1OoD7Q-_Q9De5wL4OgpgisuIeZtrgInwp?usp=sharing" target="_blank">
+    <img src="./public/thumbnails/04-marathi-voice.svg" alt="Watch Marathi Voice-First Co-Pilot Demo" width="760" />
+  </a>
+</p>
+<p align="center">
+  <a href="https://drive.google.com/drive/folders/1OoD7Q-_Q9De5wL4OgpgisuIeZtrgInwp?usp=sharing"><strong>▶ Watch <code>marathi voice.mp4</code> on Google Drive</strong></a> · <a href="./marathi%20voice.mp4">Repo file</a>
+</p>
 
 ---
 
