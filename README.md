@@ -29,35 +29,25 @@
 
 ## Demos
 
-Click any thumbnail to open the video directly ([all Drive files](https://drive.google.com/drive/folders/1OoD7Q-_Q9De5wL4OgpgisuIeZtrgInwp?usp=sharing)).
-
-<p align="center">
-  <a href="https://drive.google.com/file/d/17qr5fpv8rcfUrSDU_kidEkh3pbUI1fID/view?usp=sharing">
-    <img src="./public/thumbnails/copilot-admin.jpg" alt="AI Co-Pilot & Admin Studio walkthrough (06:57)" width="100%" />
-  </a>
-  <br />
-  <sub>
-    <strong>AI Co-Pilot &amp; Admin Studio</strong> (06:57) — End-to-end eligibility conversation, two-way document checklist, file verification, and Admin Studio scheme publishing.
-  </sub>
-</p>
+Click either thumbnail to watch the walkthrough on Google Drive ([all Drive files](https://drive.google.com/drive/folders/1OoD7Q-_Q9De5wL4OgpgisuIeZtrgInwp?usp=sharing)).
 
 <table>
   <tr>
     <td width="50%" valign="top">
+      <a href="https://drive.google.com/file/d/17qr5fpv8rcfUrSDU_kidEkh3pbUI1fID/view?usp=sharing">
+        <img src="./public/thumbnails/copilot-admin.jpg" alt="Watch AI Co-Pilot & Admin Studio walkthrough (06:57)" width="100%" />
+      </a>
+      <br />
+      <strong><a href="https://drive.google.com/file/d/17qr5fpv8rcfUrSDU_kidEkh3pbUI1fID/view?usp=sharing">AI Co-Pilot &amp; Admin Studio</a></strong> (06:57)<br />
+      <sub>End-to-end eligibility conversation, two-way document checklist, file verification, and Admin Studio publishing.</sub>
+    </td>
+    <td width="50%" valign="top">
       <a href="https://drive.google.com/file/d/1oyObNj8IlFLDMFsJEf9DpLoqHSSpsHhb/view?usp=sharing">
-        <img src="./public/thumbnails/marathi-voice.jpg" alt="Marathi Voice Co-Pilot demo (04:24)" width="100%" />
+        <img src="./public/thumbnails/marathi-voice.jpg" alt="Watch Marathi Voice Co-Pilot demo (04:24)" width="100%" />
       </a>
       <br />
       <strong><a href="https://drive.google.com/file/d/1oyObNj8IlFLDMFsJEf9DpLoqHSSpsHhb/view?usp=sharing">Marathi Voice Co-Pilot</a></strong> (04:24)<br />
-      <sub>Hands-free phone-call mode in Marathi (मराठी) with turn-taking and spoken responses.</sub>
-    </td>
-    <td width="50%" valign="top">
-      <a href="./Initial%20Product%20Explanation.mp4">
-        <img src="./public/thumbnails/product-overview.jpg" alt="Product Overview walkthrough" width="100%" />
-      </a>
-      <br />
-      <strong><a href="./Initial%20Product%20Explanation.mp4">Product Overview</a></strong><br />
-      <sub>Citizen dashboard, scheme detail guides, Step-0 document order, and rule sandbox.</sub>
+      <sub>Hands-free phone-call voice mode in Marathi (मराठी) with turn-taking and spoken replies.</sub>
     </td>
   </tr>
 </table>
